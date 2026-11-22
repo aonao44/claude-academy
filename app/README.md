@@ -43,6 +43,7 @@ app/
 │   └── shop.db       ← 自動生成・git 管理外
 ├── chat_server.py / chat.html   見える化サポートチャット（API / Agent SDK を切り替えて比べる）
 ├── MCP版の設計メモ.md
+├── flashcards/      単語カード（直下の 英語一問一答.md・一問一答.md から作る。`python3 app/flashcards/build.py` → index.html をブラウザで開く）
 ├── replay/           やりとりの記録・再生ツール（学習用の観察装置）
 │   ├── trace_run.py
 │   ├── trace_view.py

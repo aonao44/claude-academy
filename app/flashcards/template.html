@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CCAR-F 単語カード</title>
+<style>
+:root { --bg:#f6f6f3; --panel:#fff; --ink:#1d1d1b; --muted:#6b6b66; --line:#dcdcd6; --accent:#2f6fde; --ok:#1f8a4c; --ng:#c0392b; --hide:#ececE6; --exhl:#fff0a8; }
+@media (prefers-color-scheme: dark) { :root { --bg:#161615; --panel:#1f1f1d; --ink:#ecece8; --muted:#9a9a93; --line:#3a3a36; --accent:#6c9cf0; --ok:#4cc27e; --ng:#e06b5d; --hide:#2a2a27; --exhl:#5a4b12; } }
+* { box-sizing: border-box; }
+body { margin:0; background:var(--bg); color:var(--ink); font:15px/1.6 -apple-system, "Hiragino Sans", sans-serif; }
+header { position:sticky; top:0; z-index:5; background:var(--panel); border-bottom:1px solid var(--line); padding:8px 16px; display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+header h1 { font-size:16px; margin:0 8px 0 0; }
+.seg { display:inline-flex; border:1px solid var(--line); border-radius:8px; overflow:hidden; }
+.seg button { border:0; background:transparent; color:var(--ink); padding:5px 12px; cursor:pointer; font:inherit; }
+.seg button.on { background:var(--accent); color:#fff; }
+select, .btn { font:inherit; color:var(--ink); background:var(--panel); border:1px solid var(--line); border-radius:8px; padding:5px 10px; cursor:pointer; }
+label { color:var(--muted); font-size:13px; display:inline-flex; gap:4px; align-items:center; cursor:pointer; }
+main { max-width:900px; margin:0 auto; padding:16px; }
+.count { color:var(--muted); font-size:13px; margin-bottom:8px; }
+.row { background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:10px 12px; margin-bottom:8px; }
+.row .meta, .card .meta { color:var(--muted); font-size:12px; }
+.q { display:flex; gap:8px; align-items:flex-start; }
+.q .text { flex:1; }
+.say { border:1px solid var(--line); background:transparent; border-radius:50%; width:32px; height:32px; cursor:pointer; flex:none; font-size:15px; color:var(--ink); }
+.say:hover { border-color:var(--accent); }
+.ans { margin-top:6px; padding:6px 10px; border-radius:8px; background:var(--hide); cursor:pointer; min-height:34px; }
+.ans.closed { color:transparent; user-select:none; position:relative; }
+.ans.closed::after { content:"タップで答え"; color:var(--muted); position:absolute; left:10px; top:6px; font-size:13px; }
+.mark { font-size:12px; margin-left:6px; }
+.mean { cursor:pointer; border-bottom:1px dotted var(--muted); }
+.mean.closed { font-size:0; border:0; }
+.mean.closed::after { content:"意味"; font-size:13px; display:inline-block; padding:6px 14px; margin:0 2px; border:1px dashed var(--muted); border-radius:12px; color:var(--muted); vertical-align:middle; }
+.mark.ok { color:var(--ok); } .mark.ng { color:var(--ng); }
+code { background:var(--hide); padding:0 4px; border-radius:4px; font-size:.92em; }
+.card { background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:20px; min-height:280px; display:flex; flex-direction:column; gap:12px; }
+.card .q .text { font-size:20px; }
+.card .ans { font-size:16px; min-height:80px; padding:12px; }
+.nav { display:flex; gap:8px; justify-content:space-between; margin-top:12px; flex-wrap:wrap; }
+.nav .btn { padding:8px 14px; }
+.btn.ok { border-color:var(--ok); color:var(--ok); } .btn.ng { border-color:var(--ng); color:var(--ng); }
+.hint { color:var(--muted); font-size:12px; margin-top:10px; text-align:center; }
+.empty { color:var(--muted); text-align:center; padding:40px 0; }
+/* 例文つきカード：表に例文（狙いの語に色）、下に小さく単語と読み。裏に訳 → 単語の意味 */
+.ex { font-size:17px; line-height:1.55; }
+.ex b { background:var(--exhl); border-radius:4px; padding:0 3px; }
+.exword { margin-top:4px; font-size:13px; color:var(--muted); }
+.exword .src { margin-left:6px; font-size:12px; }
+.card .ex { font-size:22px; }
+.card .exword { font-size:14px; }
+.ans.closed > * { visibility:hidden; }
+.exja { margin-bottom:6px; }
+.exmean { padding-top:6px; border-top:1px dashed var(--line); font-size:.92em; }
+</style>
+</head>
+<body>
+<header>
+  <h1>CCAR-F 単語カード</h1>
+  <div class="seg" id="deck"></div>
+  <select id="group"></select>
+  <div class="seg" id="mode"><button data-v="list">一覧</button><button data-v="card">カード</button></div>
+  <label><input type="checkbox" id="onlyNg"> まだだけ</label>
+  <label><input type="checkbox" id="autoSay"> 自動で発音</label>
+  <button class="btn" id="meanBtn">意味を隠す</button>
+  <button class="btn" id="shuffle">シャッフル</button>
+  <button class="btn" id="toggleAll">全部ひらく</button>
+</header>
+<main id="main"></main>
+<script>
+const CARDS = /*__CARDS__*/[];
+const $ = s => document.querySelector(s);
+const store = {
+  get(k, d) { try { const v = localStorage.getItem("ccarf." + k); return v === null ? d : JSON.parse(v); } catch { return d; } },
+  set(k, v) { try { localStorage.setItem("ccarf." + k, JSON.stringify(v)); } catch {} },
+};
+let st = { deck: store.get("deck", "英語"), group: store.get("group", ""), mode: store.get("mode", "card"),
+           onlyNg: store.get("onlyNg", false), autoSay: store.get("autoSay", false), showMean: false, idx: 0, order: null, allOpen: false };
+const marks = store.get("marks", {});   // id -> "ok" | "ng"
+
+// ---- 発音（ブラウザの読み上げ） ----
+let voice = null;
+function pickVoice() {
+  const vs = speechSynthesis.getVoices().filter(v => v.lang && v.lang.startsWith("en"));
+  voice = vs.find(v => v.lang === "en-US" && /Samantha|Google|Alex/.test(v.name)) || vs.find(v => v.lang === "en-US") || vs[0] || null;
+}
+if ("speechSynthesis" in window) { pickVoice(); speechSynthesis.onvoiceschanged = pickVoice; }
+function say(text) {
+  if (!text || !("speechSynthesis" in window)) return;
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = "en-US"; u.rate = 0.9; if (voice) u.voice = voice;
+  speechSynthesis.speak(u);
+}
+
+// ---- 絞り込み ----
+function pool() {
+  let cs = CARDS.filter(c => c.deck === st.deck && (!st.group || c.group === st.group));
+  if (st.onlyNg) cs = cs.filter(c => marks[c.id] !== "ok");
+  if (st.order) { const pos = new Map(st.order.map((id, i) => [id, i])); cs = cs.slice().sort((a, b) => (pos.get(a.id) ?? 1e9) - (pos.get(b.id) ?? 1e9)); }
+  return cs;
+}
+function save() { ["deck", "group", "mode", "onlyNg", "autoSay"].forEach(k => store.set(k, st[k])); }
+
+// ---- 表示 ----
+function qBlock(c) {
+  const b = c.say ? `<button class="say" title="発音を聞く" data-say="${encodeURIComponent(c.say)}">🔊</button>` : "";
+  const m = marks[c.id] ? `<span class="mark ${marks[c.id]}">${marks[c.id] === "ok" ? "✓ 覚えた" : "✗ まだ"}</span>` : "";
+  const text = c.ex
+    ? `<div class="ex">${c.ex}</div><div class="exword">${c.q}${c.ex_src ? `<span class="src">（${c.ex_src}）</span>` : ""}</div>`
+    : c.q;
+  return `<div class="q">${b}<div class="text">${text}${m}</div></div>`;
+}
+// 答えの中身。例文つきなら訳を先に、その下に単語の意味
+function aBlock(c) {
+  return c.ex ? `<div class="exja">${c.ex_ja}</div><div class="exmean">${c.a}</div>` : c.a;
+}
+function renderList(cs) {
+  return cs.map(c => `<div class="row"><div class="meta">${c.sub || c.group}</div>${qBlock(c)}
+    <div class="ans ${st.allOpen ? "" : "closed"}">${aBlock(c)}</div></div>`).join("");
+}
+function renderCard(cs) {
+  if (st.idx >= cs.length) st.idx = 0;
+  const c = cs[st.idx];
+  return `<div class="card"><div class="meta">${st.idx + 1} / ${cs.length}　${c.sub ? c.group + " › " + c.sub : c.group}</div>
+      ${qBlock(c)}<div class="ans closed" id="cardAns">${aBlock(c)}</div></div>
+    <div class="nav"><button class="btn" data-go="-1">← 前</button>
+      <span><button class="btn ng" data-mark="ng">✗ まだ</button> <button class="btn ok" data-mark="ok">✓ 覚えた</button></span>
+      <button class="btn" data-go="1">次 →</button></div>
+    <div class="hint">スペース：答えをひらく／とじる　← →：前・次　S：発音　M：意味　1：まだ　2：覚えた</div>`;
+}
+function render() {
+  const cs = pool();
+  $("#deck").innerHTML = ["英語", "内容"].map(d => `<button data-v="${d}" class="${d === st.deck ? "on" : ""}">${d}</button>`).join("");
+  const groups = [...new Set(CARDS.filter(c => c.deck === st.deck).map(c => c.group))];
+  if (st.group && !groups.includes(st.group)) st.group = "";
+  $("#group").innerHTML = `<option value="">すべての分類</option>` + groups.map(g => `<option ${g === st.group ? "selected" : ""}>${g}</option>`).join("");
+  document.querySelectorAll("#mode button").forEach(b => b.classList.toggle("on", b.dataset.v === st.mode));
+  $("#onlyNg").checked = st.onlyNg; $("#autoSay").checked = st.autoSay;
+  $("#toggleAll").style.display = st.mode === "list" ? "" : "none";
+  $("#toggleAll").textContent = st.allOpen ? "全部かくす" : "全部ひらく";
+  const done = cs.filter(c => marks[c.id] === "ok").length;
+  $("#main").innerHTML = !cs.length ? `<div class="empty">カードがありません（「まだだけ」を外すと出ます）</div>` :
+    `<div class="count">${cs.length} 枚（覚えた ${done}）</div>` + (st.mode === "list" ? renderList(cs) : renderCard(cs));
+  document.querySelectorAll(".mean").forEach(m => m.classList.toggle("closed", !st.showMean));
+  $("#meanBtn").textContent = st.showMean ? "意味を隠す" : "意味を表示";
+  if (st.mode === "card" && st.autoSay && cs.length) say(cs[st.idx].say);
+  save();
+}
+
+// ---- 操作 ----
+document.addEventListener("click", e => {
+  const t = e.target;
+  if (t.closest(".mean")) { t.closest(".mean").classList.toggle("closed"); return; }
+  if (t.closest(".say")) { say(decodeURIComponent(t.closest(".say").dataset.say)); return; }
+  if (t.closest(".ans")) { t.closest(".ans").classList.toggle("closed"); return; }
+  if (t.closest("#deck button")) { st.deck = t.closest("button").dataset.v; st.group = ""; st.idx = 0; st.order = null; render(); return; }
+  if (t.closest("#mode button")) { st.mode = t.closest("button").dataset.v; render(); return; }
+  if (t.dataset.go) { go(+t.dataset.go); return; }
+  if (t.dataset.mark) { mark(t.dataset.mark); return; }
+});
+$("#group").onchange = e => { st.group = e.target.value; st.idx = 0; render(); };
+$("#onlyNg").onchange = e => { st.onlyNg = e.target.checked; st.idx = 0; render(); };
+$("#autoSay").onchange = e => { st.autoSay = e.target.checked; save(); };
+$("#shuffle").onclick = () => { const ids = pool().map(c => c.id); for (let i = ids.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [ids[i], ids[j]] = [ids[j], ids[i]]; } st.order = ids; st.idx = 0; render(); };
+$("#meanBtn").onclick = () => { st.showMean = !st.showMean; render(); };
+$("#toggleAll").onclick = () => { st.allOpen = !st.allOpen; render(); };
+function go(d) { const n = pool().length; if (!n) return; st.idx = (st.idx + d + n) % n; render(); }
+function mark(v) {
+  const cs = pool(); if (!cs.length) return;
+  marks[cs[st.idx].id] = v; store.set("marks", marks);
+  if (st.onlyNg && v === "ok") render(); else go(1);   // 「まだだけ」で覚えたにすると、そのカードは消えて次が出る
+}
+document.addEventListener("keydown", e => {
+  if (st.mode !== "card" || e.target.tagName === "SELECT" || e.metaKey || e.ctrlKey) return;
+  const cs = pool(); if (!cs.length) return;
+  if (e.key === " ") { e.preventDefault(); $("#cardAns")?.classList.toggle("closed"); }
+  else if (e.key === "ArrowRight") go(1);
+  else if (e.key === "ArrowLeft") go(-1);
+  else if (e.key === "s" || e.key === "S") say(cs[st.idx].say);
+  else if (e.key === "m" || e.key === "M") document.querySelectorAll(".card .mean").forEach(m => m.classList.toggle("closed"));
+  else if (e.key === "1") mark("ng");
+  else if (e.key === "2") mark("ok");
+});
+render();
+</script>
+</body>
+</html>
