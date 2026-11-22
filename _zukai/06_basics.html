@@ -73,7 +73,7 @@ footer{margin-top:48px;padding-top:14px;border-top:1px solid var(--line);font-si
 <div class="wrap">
 <header>
   <h1>前提知識の基礎</h1>
-  <p class="lede">ドメイン1（エージェント設計）を読むのに必要な土台だけを、<code>labs/scenario1-no-mcp/</code> の実物と結び付けてまとめたもの。<span class="need must">必須</span>は、これが無いと問題文が読めないもの。<span class="need plus">加点</span>は、あると理解が速いもの。</p>
+  <p class="lede">ドメイン1（エージェント設計）を読むのに必要な土台だけを、<code>app/</code> の実物と結び付けてまとめたもの。<span class="need must">必須</span>は、これが無いと問題文が読めないもの。<span class="need plus">加点</span>は、あると理解が速いもの。</p>
   <div class="toc">
     <a href="#s1">01 JSON</a><a href="#s2">02 配列と辞書</a><a href="#s3">03 HTTP</a>
     <a href="#s4">04 Python</a><a href="#s5">05 ステートレス</a><a href="#s6">06 JSON Schema</a>
@@ -303,7 +303,7 @@ json.loads(s)                           <span class="c"># 文字列 → dict</sp
 <div class="note warn"><p><strong>副作用と冪等性がなぜ効くか。</strong>検索は間違えてもやり直せるが、返金は取り返せない。<strong>非冪等で副作用のある処理ほど、確率的な仕組みに任せてはいけない</strong>ので、コードで止める（選択肢 A）という結論になる。</p></div>
 
 <footer>
-対応する実装: <code>labs/scenario1-no-mcp/</code>（<code>agent.py</code> = ループ、<code>tools.py</code> = ツール定義、<code>infra/db.py</code> = 自社DB、<code>replay/</code> = 記録と再生）。
+対応する実装: <code>app/</code>（<code>agent.py</code> = ループ、<code>tools.py</code> = ツール定義、<code>infra/db.py</code> = 自社DB、<code>replay/</code> = 記録と再生）。
 関連: <a href="05_domain1-terms.html">05 ドメイン1 用語リファレンス</a> / <a href="04_trace-replay.html">04 やりとり再生</a> / <a href="03_scenario1-code-map.html">03 コード地図</a>
 </footer>
 </div>

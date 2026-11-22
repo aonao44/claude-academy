@@ -1,6 +1,6 @@
 """実行トレースを記録する ── agent.py のループには手を入れず、外側から覗いて JSON に残す。
 
-  （ラボ直下 labs/scenario1-no-mcp/ から実行する）
+  （app/ から実行する）
   python3 replay/trace_run.py --sample                       # 見本ログ（API キー不要）
   uv run --with anthropic replay/trace_run.py --guard none   # 実走ログ（要 ANTHROPIC_API_KEY）
 
@@ -19,7 +19,7 @@
 import argparse, copy, datetime, json, os, pathlib, sys, time, types
 
 HERE = pathlib.Path(__file__).resolve().parent      # replay/
-ROOT = HERE.parent                                  # ラボ直下（agent.py / tools.py がある）
+ROOT = HERE.parent                                  # app/（agent.py / tools.py がある）
 sys.path.insert(0, str(ROOT))                       # 親の agent.py / tools.py / infra を import するため
 TRACE_DIR = ROOT / "traces"
 

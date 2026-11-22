@@ -1,0 +1,428 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>リアルタイムとバッチ</title>
+<style>
+:root {
+  --bg: #f6f6f3; --panel: #ffffff; --ink: #1d1d1b; --muted: #6b6b66; --line: #dcdcd6;
+  --dev: #2f6fdb; --code: #6a4fc2; --api: #d0711b; --batch: #1f8a5b;
+  --bad: #c8322f; --badbg: #fde8e7; --ok: #1f8a5b; --okbg: #e3f4ea; --hl: #fff6d6;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #161615; --panel: #1f1f1d; --ink: #ecece8; --muted: #9a9a93; --line: #3a3a36;
+    --dev: #6b9cf0; --code: #a68ef0; --api: #f0a45b; --batch: #5cc796;
+    --bad: #f07572; --badbg: #3a1f1e; --ok: #5cc796; --okbg: #1c3326; --hl: #3a341c;
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink);
+  font: 14px/1.55 -apple-system, "Hiragino Sans", "Noto Sans JP", sans-serif; }
+header { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; padding: 8px 16px;
+  border-bottom: 1px solid var(--line); background: var(--panel); position: sticky; top: 0; z-index: 5; }
+header h1 { font-size: 15px; margin: 0 8px 0 0; }
+a.plain, button.plain, select { border: 1px solid var(--line); background: var(--panel); color: var(--ink); border-radius: 8px;
+  padding: 5px 10px; font: inherit; cursor: pointer; text-decoration: none; }
+button.go { border: 0; background: var(--dev); color: #fff; border-radius: 8px; padding: 6px 14px; font: inherit; cursor: pointer; }
+button:disabled { opacity: .5; cursor: default; }
+label.pick { display: inline-flex; gap: 4px; align-items: center; }
+.meter { margin-left: auto; color: var(--muted); font-variant-numeric: tabular-nums; font-size: 12px; }
+#intro { padding: 10px 16px; color: var(--muted); font-size: 13px; border-bottom: 1px solid var(--line); }
+#jobs { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; padding: 10px 16px; }
+.job { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; }
+.job h3 { margin: 0 0 2px; font-size: 14px; }
+.job .st { font-size: 22px; font-variant-numeric: tabular-nums; }
+.job .sub { color: var(--muted); font-size: 12px; }
+.job.wait { border-color: var(--bad); background: var(--badbg); }
+.job.done { border-color: var(--ok); }
+.lanes-head { display: grid; grid-template-columns: repeat(4, 1fr); background: var(--panel); border-block: 1px solid var(--line); }
+.lanes-head div { text-align: center; padding: 8px 4px 6px; font-weight: 600; font-size: 13px; }
+.lanes-head small { display: block; font-weight: 400; color: var(--muted); font-size: 11px; }
+#rows { position: relative; padding-bottom: 16px; min-height: 120px;
+  background-image: linear-gradient(var(--line), var(--line)), linear-gradient(var(--line), var(--line)),
+                    linear-gradient(var(--line), var(--line)), linear-gradient(var(--line), var(--line));
+  background-size: 2px 100%; background-repeat: no-repeat;
+  background-position: 12.5% 0, 37.5% 0, 62.5% 0, 87.5% 0; }
+.row { min-height: 40px; padding: 3px 0; animation: pop .25s ease-out; }
+@keyframes pop { from { opacity: 0; transform: translateY(-4px); } }
+.arrow { position: relative; cursor: pointer; padding: 2px 0 8px; border-radius: 6px; }
+.arrow:hover, .arrow.sel, .box:hover, .box.sel { background: var(--hl); }
+.arrow .lbl { font-size: 12px; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.arrow .shaft { height: 2px; background: currentColor; position: relative; }
+.arrow.r .shaft::after, .arrow.l .shaft::before { content: ""; position: absolute; top: -5px; border: 6px solid transparent; }
+.arrow.r .shaft::after { right: -2px; border-left: 9px solid currentColor; border-right: 0; }
+.arrow.l .shaft::before { left: -2px; border-right: 9px solid currentColor; border-left: 0; }
+.box { display: inline-block; position: relative; transform: translateX(-50%); max-width: 46%; cursor: pointer; border: 1.5px solid currentColor;
+  border-radius: 8px; padding: 4px 8px; font-size: 12px; background: var(--panel); text-align: center; }
+.box.bad { color: var(--bad); background: var(--badbg); font-weight: 600; }
+.why { font-size: 11.5px; color: var(--muted); text-align: center; margin-top: -2px; padding: 0 8px; }
+.c-dev { color: var(--dev); } .c-code { color: var(--code); } .c-api { color: var(--api); } .c-batch { color: var(--batch); }
+/* 矢印の一覧の右に詳細を置く。スクロールしても右側に貼りついたまま（上端はヘッダーの高さ --hh の下） */
+#flow { display: grid; grid-template-columns: minmax(0, 1fr) minmax(320px, 34%); align-items: start; }
+#flowMain { min-width: 0; }
+#detail { position: sticky; top: var(--hh, 50px); max-height: calc(100vh - var(--hh, 50px)); overflow: auto;
+  border-left: 1px solid var(--line); border-top: 1px solid var(--line); background: var(--panel); padding: 8px 12px; }
+#detail #code, #detail #json { max-height: none; }
+@media (max-width: 900px) { #flow { grid-template-columns: 1fr; } #detail { position: static; max-height: none; border-left: 0; } }
+#jsonTitle { font-size: 12px; color: var(--muted); }
+#code { margin: 6px 0 0; padding: 8px 10px; max-height: 240px; overflow: auto; border-radius: 6px; background: var(--bg); border: 1px solid var(--line);
+  font: 12px/1.45 ui-monospace, Menlo, monospace; white-space: pre; }
+#code:empty { display: none; }
+#code .who, #code .note, #code .path, #code .ln { display: block; }
+#code .who { font-weight: 700; font-family: inherit; color: #7aa2f7; }
+#code .note { color: var(--muted); font-family: inherit; white-space: normal; }
+#code .path { color: #9ece6a; margin-top: 6px; }
+#code .gap { color: var(--muted); }
+#json { margin: 6px 0 0; max-height: 300px; overflow: auto; font: 12px/1.45 ui-monospace, Menlo, monospace; white-space: pre-wrap; word-break: break-all; }
+#summary { display: none; padding: 4px 16px 16px; }
+#summary.on { display: block; }
+#summary table { border-collapse: collapse; width: 100%; margin-bottom: 12px; font-variant-numeric: tabular-nums; }
+#summary th, #summary td { border: 1px solid var(--line); padding: 6px 8px; text-align: left; font-size: 13px; }
+/* 依頼の中身・バッチの流れ・結果の表 */
+.panel { margin: 0 16px 10px; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; }
+.panel > summary, .panel h2 { font-size: 14px; font-weight: 700; margin: 0; cursor: pointer; }
+.panel h2 { cursor: default; margin-bottom: 6px; }
+.panel .note { color: var(--muted); font-size: 12px; margin: 4px 0 8px; }
+.tbl { border-collapse: collapse; width: 100%; margin: 6px 0 10px; font-variant-numeric: tabular-nums; }
+.tbl th, .tbl td { border: 1px solid var(--line); padding: 5px 7px; text-align: left; font-size: 12.5px; vertical-align: top; }
+.tbl th { background: var(--bg); font-weight: 600; white-space: nowrap; }
+.tbl td.ans { white-space: pre-wrap; min-width: 220px; }
+.tbl tr.mis td.ord { background: var(--hl); font-weight: 700; }
+.tbl .good { color: var(--ok); font-weight: 700; } .tbl .badv { color: var(--bad); font-weight: 700; }
+pre.snip { margin: 0; padding: 4px 6px; border-radius: 6px; background: var(--bg); border: 1px solid var(--line);
+  font: 12px/1.4 ui-monospace, Menlo, monospace; white-space: pre; overflow-x: auto; }
+code { font: 12px ui-monospace, Menlo, monospace; }
+#btl { display: none; } #btl.on { display: block; }
+.step { display: grid; grid-template-columns: 2.2em 1fr; gap: 4px; padding: 4px 0; border-top: 1px dashed var(--line); font-size: 13px; }
+.step:first-of-type { border-top: 0; }
+.step .n { font-weight: 700; color: var(--batch); }
+.step.todo { color: var(--muted); }
+.step.todo .n { color: var(--muted); }
+.polls { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+.polls span { font-size: 11.5px; padding: 1px 7px; border-radius: 10px; border: 1px solid var(--line); font-variant-numeric: tabular-nums; }
+.polls span.end { border-color: var(--ok); color: var(--ok); font-weight: 700; }
+.tablewrap { overflow-x: auto; }
+@media (max-width: 760px) { #jobs { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>リアルタイム と バッチ（Q11）</h1>
+  <a class="plain" href="/">← 見える化チャットへ</a>
+  <a class="plain" href="/tools" title="Claude Code の組み込みツール（Read・Write・Edit・Bash・Grep・Glob）と MCP を1回の実走で見る">組み込みツール ＋ MCP</a>
+  <label class="pick">マージ前のチェック
+    <select id="merge_check"><option value="realtime">リアルタイム（Messages API）</option><option value="batch">バッチ（Batches API）</option></select></label>
+  <label class="pick">技術的負債のレポート
+    <select id="tech_debt"><option value="realtime">リアルタイム（Messages API）</option><option value="batch" selected>バッチ（Batches API）</option></select></label>
+  <button class="plain" id="presetA" title="マージ前チェック＝リアルタイム、技術的負債＝バッチ">選択肢 A（正解）</button>
+  <button class="plain" id="presetB" title="マネージャー案：両方バッチ">マネージャー案（両方バッチ）</button>
+  <button class="go" id="run">実際に流す</button>
+  <span class="meter" id="meter">—</span>
+</header>
+<div id="intro">
+  チームが API 費用を下げたい。いまは2つの仕事をリアルタイム（Messages API）で回している：
+  <b>マージ前のチェック</b>（終わるまで開発者はマージできない）と、<b>技術的負債のレポート</b>（夜に作って翌朝読む）。
+  マネージャーは両方を Message Batches API（料金 50%・結果は最大 24 時間・速さの保証なし）に移す案を出した。
+  方式を選んで「実際に流す」と、haiku に小さな依頼を3件ずつ本当に送る（1回 $0.01 未満）。バッチは数分かかることがある。このタブは開いたままにしておけばよい。
+</div>
+<details class="panel" id="plan" open><summary>依頼の中身（実際に Claude に送るもの）</summary>
+  <div class="note">リアルタイムでもバッチでも、送る中身（params：model・max_tokens・messages）は1文字も変わらない。
+  違うのは「1件ずつその場で聞く」か「まとめて預けて、あとで取りに行く」かだけ。custom_id はバッチのときだけ付ける目印。</div>
+  <div id="planBody">（読み込み中）</div>
+</details>
+<div id="jobs"></div>
+<div class="panel" id="btl"><h2>バッチの流れ</h2>
+  <div class="note">たとえるなら、クリーニング店。服（依頼）をまとめて預けて引換券（batch id）をもらい、仕上がったころに取りに行く。何度見に行っても早くはならない。</div>
+  <div id="btlBody"></div>
+</div>
+<div id="summary"></div>
+<div id="flow"><div id="flowMain">
+<div class="lanes-head">
+  <div class="c-dev">待つ人<small>開発者 ／ 翌朝の読者</small></div>
+  <div class="c-code">自分のコード<small>batch_demo.py</small></div>
+  <div class="c-api">Messages API<small>リアルタイム・呼んだら答えが返る</small></div>
+  <div class="c-batch">Message Batches API<small>預けて、あとで取りに行く</small></div>
+</div>
+<div id="rows"></div>
+</div>
+<aside id="detail">
+  <div id="jsonTitle">矢印や箱をクリックすると、その瞬間の実 JSON と、動いたコードが出ます</div>
+  <pre id="code"></pre>
+  <pre id="json"></pre>
+</aside></div>
+<script>
+const LANES = ["dev", "code", "api", "batch"];
+/* ヘッダーは折り返して高さが変わるので、詳細欄を貼りつける位置を高さに合わせる */
+new ResizeObserver(() => document.documentElement.style.setProperty("--hh", document.querySelector("header").offsetHeight + "px"))
+  .observe(document.querySelector("header"));
+const $ = s => document.querySelector(s);
+const JOB_LABEL = { merge_check: "マージ前のチェック", tech_debt: "技術的負債のレポート" };
+const WHY = {
+  start: "2つの仕事を同時に始める。ここからの経過秒数が、それぞれの「待ち時間」になる",
+  batch_create: "バッチは依頼をまとめて預ける。1件ずつに自分で custom_id を付けておく",
+  batch_id: "返ってきたのは答えではなく預かり証だけ。この時点ではまだ誰も答えを持っていない",
+  rt_request: "リアルタイムは1件ずつ create() を呼ぶ。答えが返るまでこの行で止まる（同期）",
+  rt_response: "数秒で答えが返る。待つのは呼んだこのコードと、その後ろにいる人だけで、すぐ終わる",
+  waiting: "",
+  batch_ask: "バッチは終わっても自分からは知らせてこない。こちらから約5秒ごとに聞きに行く（ポーリング）。聞きに行っても早くは終わらない",
+  batch_poll: "聞きに行った返事。答えはまだ入っていない。いつ ended になるかの保証はない（最大 24 時間）",
+  batch_result: "ended になって初めて results() で答えが取れる。届く順番は保証されないので custom_id で元の依頼に戻す",
+  order: "custom_id があるので、届いた順番がばらばらでも、どの依頼の答えかが分かる",
+  job_done: "",
+  give_up: "画面で待つのをやめただけ。バッチ自体は Anthropic 側で処理が続き、あとから results() で取れる",
+  error: "",
+};
+let info = null, selEl = null, running = false, t0 = 0, timer = null, assign = {}, jobs = {}, total = 0;
+let plan = null, results = [], bt = null;   // plan＝依頼の中身 / results＝届いた答え / bt＝バッチの流れの記録
+/* 文字はすべて textContent で入れる（Claude の答えをそのまま HTML にしない） */
+function h(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+function tr(cells, head) { const r = h("tr"); for (const c of cells) { const d = h(head ? "th" : "td"); if (c instanceof Node) d.appendChild(c); else d.textContent = c; r.appendChild(d); } return r; }
+
+function renderPlan() {
+  const body = $("#planBody"); body.textContent = "";
+  if (!plan) { body.textContent = "（読み込めませんでした）"; return; }
+  for (const j of ["merge_check", "tech_debt"]) {
+    const p = plan[j];
+    body.appendChild(h("div", null, `${p.label}（${p.waiting}）`)).style.fontWeight = "600";
+    const t = h("table", "tbl");
+    t.appendChild(tr(["id", "custom_id（バッチのとき）", "実際に送る文（プロンプト＋コード）", "正しい答えが指摘すべきこと"], true));
+    for (const it of p.items) {
+      const prompt = it.params.messages[0].content;
+      const cell = h("div");
+      cell.appendChild(h("div", null, prompt.slice(0, prompt.length - it.code.length).trim()));
+      cell.appendChild(h("pre", "snip", it.code));
+      t.appendChild(tr([it.key, h("code", null, it.custom_id), cell,
+                        (it.expect_verdict ? it.expect_verdict + "：" : "") + it.expect]));
+    }
+    body.appendChild(h("div", "tablewrap")).appendChild(t);
+  }
+  const ex = plan.merge_check.items[0].params;
+  body.appendChild(h("div", "note", `params の例（pr-101）：model=${ex.model}・max_tokens=${ex.max_tokens}・messages=[{role:"user", content: 上の文}]。リアルタイムは create(**params)、バッチは {custom_id, params} の形で預ける。`));
+}
+
+/* バッチの流れカード：届いたイベントから ①〜⑤ を埋めていく */
+function track(ev) {
+  if (ev.kind === "batch_create") bt = { n: ev.json.requests.length, created: ev.t, polls: [] };
+  if (!bt) return;
+  if (ev.kind === "batch_id") { bt.id = ev.json.id; bt.idAt = ev.t; bt.status0 = ev.json.processing_status; }
+  if (ev.kind === "batch_poll") bt.polls.push({ t: ev.t, s: ev.json.processing_status, c: ev.json.request_counts });
+  if (ev.kind === "batch_result") { bt.got = (bt.got || 0) + 1; bt.resAt = ev.t; }
+  if (ev.kind === "give_up") bt.gaveUp = ev.t;
+  renderTimeline();
+}
+function renderTimeline() {
+  const card = $("#btl"), body = $("#btlBody");
+  card.classList.toggle("on", !!bt); body.textContent = "";
+  if (!bt) return;
+  const step = (n, done, text, extra) => {
+    const d = h("div", "step" + (done ? "" : " todo")); d.appendChild(h("span", "n", n));
+    const c = h("div", null, text); if (extra) c.appendChild(extra); d.appendChild(c); body.appendChild(d);
+  };
+  step("①", true, `まとめて預けた：batches.create(requests=${bt.n}件)　[${bt.created.toFixed(1)}秒]`);
+  step("②", !!bt.id, bt.id ? `預かり証（batch id）を受け取った：${bt.id}（状態 ${bt.status0}）　[${bt.idAt.toFixed(1)}秒]　答えはまだ無い` : "預かり証を待っている");
+  /* 状態確認：同じ状態・同じ件数が続いたところは1つにまとめる */
+  const groups = [];
+  for (const p of bt.polls) {
+    const key = `${p.s}|${p.c.processing}|${p.c.succeeded}|${p.c.errored}|${p.c.expired}`;
+    const g = groups[groups.length - 1];
+    if (g && g.key === key) { g.n++; g.to = p.t; } else groups.push({ key, n: 1, from: p.t, to: p.t, p });
+  }
+  const chips = h("div", "polls");
+  for (const g of groups) {
+    const c = g.p.c;
+    chips.appendChild(h("span", g.p.s === "ended" ? "end" : null,
+      `${g.p.s}・処理中${c.processing}／成功${c.succeeded}／失敗${c.errored}／期限切れ${c.expired}` +
+      `　×${g.n}回（${g.from.toFixed(0)}${g.n > 1 ? "〜" + g.to.toFixed(0) : ""}秒）`));
+  }
+  step("③", bt.polls.length > 0, `状態確認 retrieve()：${bt.polls.length}回（約5秒ごと）。見に行っても早くはならない`, chips);
+  const end = bt.polls.find(p => p.s === "ended");
+  step("④", !!end, end ? `ended になった：${end.t.toFixed(1)}秒（引換券を出してから ${(end.t - bt.idAt).toFixed(1)}秒）`
+                       : bt.gaveUp ? `画面で待つのをやめた（${bt.gaveUp.toFixed(0)}秒）。バッチは Anthropic 側で続く` : "まだ in_progress。いつ終わるかの保証はない（最大 24 時間）");
+  step("⑤", !!bt.got, bt.got ? `results() で受け取った：${bt.got}/${bt.n}件　[${bt.resAt.toFixed(1)}秒]。届いた順はばらばらでよい。custom_id で元の依頼に戻す（下の表）` : "results() はまだ呼べない（ended の後）");
+}
+
+/* 結果の表：仕事ごとに、id・custom_id・届いた順・答え（全文）・期待との一致・時間・費用 */
+function renderResults(box) {
+  const byKey = {};
+  if (plan) for (const j in plan) plan[j].items.forEach((it, i) => byKey[j + "/" + it.key] = { ...it, i });
+  for (const j of ["merge_check", "tech_debt"]) {
+    const isB = assign[j] === "batch";
+    box.appendChild(h("h3", null, `${plan ? plan[j].label : j}（${isB ? "バッチ" : "リアルタイム"}）の結果`)).style.cssText = "font-size:14px;margin:12px 0 4px";
+    const t = h("table", "tbl");
+    t.appendChild(tr(["id", "custom_id", isB ? "届いた順（預けた順）" : "呼んだ順", "Claude の答え（全文）", "期待との一致", isB ? "受け取った時刻" : "かかった時間", "費用"], true));
+    const rows = results.filter(r => r.job === j)
+      .sort((a, b) => isB ? (a.submitted_index - b.submitted_index) : 0);   // 表は預けた順に並べ、届いた順を数字で見せる
+    for (const r of rows) {
+      const it = byKey[j + "/" + r.key] || {};
+      let match = "—";
+      if (r.type && r.type !== "succeeded") match = r.type;
+      else if (it.expect_verdict) match = r.verdict === it.expect_verdict ? `✅ 一致（期待 ${it.expect_verdict}・答え ${r.verdict}）`
+                                                                       : `❌ 不一致（期待 ${it.expect_verdict}・答え ${r.verdict ?? "判定なし"}）`;
+      else match = "（自由記述。上の「指摘すべきこと」と見比べる）";
+      const ord = isB ? `${r.index + 1}番目に届いた（預けたのは ${r.submitted_index + 1}番目）${r.index !== r.submitted_index ? "　← 順番が違う" : ""}`
+                      : `${rows.indexOf(r) + 1}番目`;
+      const row = tr([r.key, h("code", null, r.custom_id || "（なし）"), ord, r.answer || "（答えなし）", match,
+                      isB ? `${r.t.toFixed(1)}秒（バッチ全体の完了後）` : `${(r.ms / 1000).toFixed(1)}秒`,
+                      r.cost ? "$" + r.cost.toFixed(6) : "—"]);
+      row.children[2].className = "ord"; row.children[3].className = "ans";
+      if (match.startsWith("✅")) row.children[4].className = "good";
+      if (match.startsWith("❌") || (r.type && r.type !== "succeeded")) row.children[4].className = "badv";
+      if (isB && r.index !== r.submitted_index) row.classList.add("mis");
+      t.appendChild(row);
+    }
+    if (!rows.length) t.appendChild(tr(["（結果なし）", "", "", "", "", "", ""]));
+    box.appendChild(h("div", "tablewrap")).appendChild(t);
+  }
+}
+
+function codeOf(ev) { return info && info.code_refs && info.code_refs.batch && info.code_refs.batch[ev.kind]; }
+function select(el, ev) {
+  if (selEl) selEl.classList.remove("sel");
+  selEl = el; el.classList.add("sel");
+  $("#jsonTitle").textContent = ev.title;
+  $("#json").textContent = JSON.stringify(ev.json, null, 2);
+  const c = codeOf(ev), box = $("#code");
+  box.textContent = "";
+  if (!c) return;
+  const add = (cls, text) => { const d = document.createElement("span"); d.className = cls; d.textContent = text; box.appendChild(d); };
+  add("who", c.who);
+  if (c.note) add("note", c.note);
+  for (const r of c.ranges) {
+    add("path", `${r.path}:${r.start}${r.end > r.start ? "-" + r.end : ""}`);
+    let prev = null;
+    for (const [no, text] of r.lines) {
+      if (prev !== null && no > prev + 1) add("ln gap", "   ⋮");
+      add("ln", `${String(no).padStart(4)}  ${text}`);
+      prev = no;
+    }
+  }
+}
+function whyOf(ev) {
+  if (ev.kind === "waiting" || ev.kind === "job_done")
+    return ev.job === "merge_check"
+      ? (assign.merge_check === "batch" ? "★ 開発者はこの間ずっとマージできない。これがマネージャー案の問題" : "開発者が待ったのはこれだけ")
+      : "誰も待っていないので、遅くても困らない。その代わり料金が半分になる";
+  return WHY[ev.kind] || "";
+}
+function draw(ev) {
+  track(ev);
+  if (ev.kind === "rt_response" || ev.kind === "batch_result") results.push(ev);
+  if (ev.kind === "summary") return showSummary(ev);
+  if (ev.cost) { total += ev.cost; }
+  if (ev.job && jobs[ev.job] && ev.cost) jobs[ev.job].usd += ev.cost;
+  if (ev.kind === "job_done") { jobs[ev.job].done = ev.t; }
+  if (ev.kind === "batch_poll") $("#meter").dataset.status = ev.status;
+  const row = document.createElement("div"); row.className = "row";
+  let el;
+  const label = `[${(ev.t ?? 0).toFixed(1)}s] ${ev.title}`;
+  if (ev.from) {
+    const a = LANES.indexOf(ev.from), b = LANES.indexOf(ev.to);
+    el = document.createElement("div");
+    el.className = `arrow ${b > a ? "r" : "l"} c-${ev.from}` + (ev.bad ? " c-bad" : "");
+    el.style.marginLeft = `${Math.min(a, b) * 25 + 12.5}%`;
+    el.style.width = `${Math.abs(b - a) * 25}%`;
+    el.innerHTML = `<div class="lbl"></div><div class="shaft"></div>`;
+    el.querySelector(".lbl").textContent = label;
+    if (ev.bad) el.style.color = "var(--bad)";
+    el.title = label;
+  } else {
+    el = document.createElement("div");
+    const lane = ev.lane || "code";
+    const bad = ev.kind === "error" || ev.kind === "give_up" ||
+                (ev.job === "merge_check" && assign.merge_check === "batch" && (ev.kind === "waiting" || ev.kind === "job_done"));
+    el.className = `box c-${lane}` + (bad ? " bad" : "");
+    el.style.left = ev.kind === "error" || ev.kind === "start" ? "50%" : `${LANES.indexOf(lane) * 25 + 12.5}%`;
+    /* 左端・右端の列の箱は、中央寄せだと画面の外にはみ出すので、列の線から内側に向けて置く */
+    const li = LANES.indexOf(lane);
+    if (ev.kind !== "error" && ev.kind !== "start" && (li === 0 || li === LANES.length - 1)) {
+      el.style.transform = li === 0 ? "translateX(-12px)" : "translateX(calc(-100% + 12px))";
+    }
+    el.textContent = label;
+  }
+  el.onclick = () => select(el, ev);
+  row.appendChild(el);
+  const w = whyOf(ev);
+  if (w) { const d = document.createElement("div"); d.className = "why"; d.textContent = w; row.appendChild(d); }
+  $("#rows").appendChild(row);
+  select(el, ev);
+  if (ev.kind === "error" || ev.kind === "give_up") stop();
+}
+function renderJobs() {
+  const now = running ? (performance.now() - t0) / 1000 : null;
+  $("#jobs").innerHTML = "";
+  for (const j of ["merge_check", "tech_debt"]) {
+    const s = jobs[j]; if (!s) continue;
+    const d = document.createElement("div");
+    const sec = s.done ?? now;
+    const waitingDev = s.done == null && running && j === "merge_check";
+    d.className = "job" + (s.done != null ? " done" : waitingDev && assign[j] === "batch" ? " wait" : "");
+    d.innerHTML = `<h3></h3><div class="st"></div><div class="sub"></div>`;
+    d.querySelector("h3").textContent = `${JOB_LABEL[j]} → ${assign[j] === "batch" ? "バッチ" : "リアルタイム"}`;
+    d.querySelector(".st").textContent = sec == null ? "—" : `${s.done != null ? "✅ " : "⏳ "}${sec.toFixed(1)} 秒`;
+    d.querySelector(".sub").textContent = (j === "merge_check" ? "開発者が待っている時間" : "誰も待っていない（翌朝に読む）")
+      + `　費用 $${s.usd.toFixed(5)}`;
+    $("#jobs").appendChild(d);
+  }
+  const st = $("#meter").dataset.status;
+  $("#meter").textContent = running
+    ? `経過 ${now.toFixed(0)} 秒${st ? "　バッチ：" + st : ""}　費用 $${total.toFixed(5)}`
+    : `費用 合計 $${total.toFixed(5)}（${(total * 150).toFixed(2)}円）`;
+}
+function stop() { running = false; clearInterval(timer); $("#run").disabled = false; renderJobs(); }
+
+function showSummary(ev) {
+  const s = ev.summary, m = s.merge_check, t = s.tech_debt;
+  const pathJ = p => p === "batch" ? "バッチ" : "リアルタイム";
+  const usd = x => "$" + x.toFixed(5);
+  const sec = x => x == null ? "（未完了）" : x.toFixed(1) + " 秒";
+  const box = $("#summary");
+  box.innerHTML = `
+    <h2 style="font-size:16px;margin:0 0 8px">結果のまとめ</h2>
+    <table><tr><th>仕事</th><th>方式</th><th>結果がそろうまで</th><th>費用（実測 usage から）</th><th>反対の方式なら</th></tr>
+      ${[m, t].map(x => `<tr><td>${x.label}</td><td>${pathJ(x.path)}</td><td>${sec(x.seconds)}</td><td>${usd(x.usd)}</td><td>${usd(x.other_usd)}</td></tr>`).join("")}
+    </table>`;
+  renderResults(box);
+  box.classList.add("on");
+  stop();
+}
+
+async function run() {
+  if (running) return;
+  assign = { merge_check: $("#merge_check").value, tech_debt: $("#tech_debt").value };
+  jobs = { merge_check: { usd: 0, done: null }, tech_debt: { usd: 0, done: null } };
+  total = 0; delete $("#meter").dataset.status; results = []; bt = null; renderTimeline();
+  $("#rows").innerHTML = ""; $("#summary").classList.remove("on"); $("#summary").innerHTML = "";
+  running = true; $("#run").disabled = true; t0 = performance.now();
+  timer = setInterval(renderJobs, 250); renderJobs();
+  let res;
+  try {
+    res = await fetch("/api/batch/run", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(assign) });
+  } catch (e) { draw({ kind: "error", title: "送信エラー：" + e, json: {} }); return; }
+  if (!res.ok || !res.body) { draw({ kind: "error", title: "送信エラー：" + (await res.text()), json: {} }); return; }
+  const reader = res.body.getReader(), dec = new TextDecoder(); let buf = "";
+  for (;;) {
+    const { value, done } = await reader.read();
+    if (done) break;
+    buf += dec.decode(value, { stream: true });
+    let i;
+    while ((i = buf.indexOf("\n")) >= 0) {
+      const line = buf.slice(0, i); buf = buf.slice(i + 1);
+      if (line.trim()) draw(JSON.parse(line));
+    }
+  }
+  if (running) stop();
+}
+$("#run").onclick = run;
+$("#presetA").onclick = () => { $("#merge_check").value = "realtime"; $("#tech_debt").value = "batch"; };
+$("#presetB").onclick = () => { $("#merge_check").value = "batch"; $("#tech_debt").value = "batch"; };
+(async () => {
+  try { plan = await (await fetch("/api/batch/jobs")).json(); } catch (e) {}
+  renderPlan();
+  try { info = await (await fetch("/api/info")).json(); } catch (e) {}
+  renderJobs();
+})();
+</script>
+</body>
+</html>

@@ -85,7 +85,7 @@ footer li{font-size:12.5px}
 <div class="wrap">
 <header>
   <h1>シナリオ1の解剖 ― カスタマーサポート解決エージェント</h1>
-  <p class="lede">CCAR-F 公式シナリオ1を MCP 抜きで実装した <code>labs/scenario1-no-mcp/</code> の中身。① 何がどこにあるか ② 事故が起きる瞬間 ③ MCP を足すと何が変わるか</p>
+  <p class="lede">CCAR-F 公式シナリオ1を MCP 抜きで実装した <code>app/</code> の中身。① 何がどこにあるか ② 事故が起きる瞬間 ③ MCP を足すと何が変わるか</p>
 </header>
 
 <h2><span class="n">1</span>何がどこにあるか</h2>
@@ -272,7 +272,7 @@ footer li{font-size:12.5px}
 <p><b>出典</b></p>
 <ul>
 <li><code>CCAR-F-exam-guide-official.pdf</code> — §5 シナリオ1（原文：<i>customer support resolution agent using the Claude Agent SDK ... custom MCP tools (get_customer, lookup_order, process_refund, escalate_to_human) ... 80%+ first-contact resolution while knowing when to escalate</i>）／§9 Question 1／§17 In-Scope・Out-of-Scope（p.37-39）</li>
-<li><code>labs/scenario1-no-mcp/</code> — 図の内容はこの実装そのもの（<code>tools.py</code> の <code>DEFS</code>/<code>IMPL</code>、<code>agent.py</code> の <code>for turn in range(MAX_TURNS)</code> と実行前ガード）</li>
+<li><code>app/</code> — 図の内容はこの実装そのもの（<code>tools.py</code> の <code>DEFS</code>/<code>IMPL</code>、<code>agent.py</code> の <code>for turn in range(MAX_TURNS)</code> と実行前ガード）</li>
 <li><code>guide_ja.pdf</code> 第4章（MCP：サーバー・設定・<code>isError</code>・リソース）</li>
 <li>アイコン：AWS Architecture Icons <code>Icon-package_07312026.zip</code> の <code>Res_General-Icons</code>（汎用のみ）</li>
 </ul>

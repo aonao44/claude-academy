@@ -1,9 +1,9 @@
 # シナリオ1 — MCP 版（未実装）
 
 **状態：フォルダのみ。実装はまだ無い。**
-`../scenario1-no-mcp/` の STEP 1〜3 を回して数字を出してから着手する。
+MCP なし版（`README.md`）の STEP 1〜3 を回して数字を出してから着手する。
 
-図解：[`../../_zukai/02_scenario1.html`](../../_zukai/02_scenario1.html) の §3・§4 が、
+図解：[`../_zukai/02_scenario1.html`](../_zukai/02_scenario1.html) の §3・§4 が、
 MCP なし版との差分をそのまま説明している。
 
 ---
@@ -86,6 +86,6 @@ MCP を先に入れるとプロセス境界と設定ファイルが増え、
 
 ## 出典
 
-- `../../CCAR-F-exam-guide-official.pdf` — §5 シナリオ1／§6 Domain 2 Task Statement 2.4（MCP サーバー設定）／
+- `../CCAR-F-exam-guide-official.pdf` — §5 シナリオ1／§6 Domain 2 Task Statement 2.4（MCP サーバー設定）／
   §17 In-Scope・Out-of-Scope（p.37-39）
-- `../../guide_ja.pdf` 第4章（MCP：サーバー・設定・`isError`・リソース）
+- `../guide_ja.pdf` 第4章（MCP：サーバー・設定・`isError`・リソース）

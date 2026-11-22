@@ -25,7 +25,7 @@ db.ensure()
 
 # 🟦 True にすると、email で見つからなかったときのエラーを「構造化」して返す（予想問題 1.6・1.7）。
 #    実際に何で検索したか（searched_email）を見せて、Claude が自分の書き写しミスに気づけるようにする。
-#    見える化チャット（replay/chat_server.py）の画面からオン／オフできる。
+#    見える化チャット（chat_server.py）の画面からオン／オフできる。
 STRUCTURED_ERRORS = False
 
 
