@@ -15,3 +15,4 @@
 - [11_api-map.html](11_api-map.html) — **API 呼び出しの全体マップ**（シナリオ6）。リクエスト（model / system / messages / tools → 用紙 → input_schema → properties・required / tool_choice）とレスポンス（stop_reason / content → text・tool_use → name・input）の入れ子図。送る側と返る側の名前の対応、プロンプトで直す vs 構造で直す（6.1〜6.3 の比較）、全部入りのコード
 - [12_agent-loop.html](12_agent-loop.html) — **エージェントループの全体図**（シナリオ1・stop_reason でループを続けるか終えるかの問題）。①グラレコの全体イメージ ②4者（フロント／バックエンド／Claude API／DB）の位置関係 ③「返品したい」から「返金完了」までの時系列図（関門の位置つき） ④毎周 messages を送り直す様子 ⑤1・2周目の実際のデータ ⑥判断しているコード3行 ⑦誤答 A・C・D がどこで壊れるか
 - [13_live-run-replay.html](13_live-run-replay.html) — **本物の API で動かした記録の再生画面**（2026-11-01、`app/replay/live.py --auto-reply`）。聞き返し → tool_use 2つ同時（本人確認と名前だけの注文検索）→ 別人の注文を提示、までを1ステップずつ再生。解説は 12 の 8 番
+- [14_ci-review-bot.html](14_ci-review-bot.html) — **CI レビューボットの仕組み**（予想問題 5.3・自作問題 CI-2）。①登場人物5つ（開発者／GitHub／Actions／review.py／Claude API）②1回の push で起きること（4レーンの時系列）③コメントの箱を「コードが書いた部分」と「Claude が書いた部分」で色分け ④返事が文章だと読み取りに失敗する理由と --json-schema ⑤3行まとめ
