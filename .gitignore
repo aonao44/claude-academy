@@ -24,3 +24,6 @@ PRIVATE.md
 
 # labs の実行トレース（trace_run.py が毎回生成する）
 app/traces/
+
+# サブエージェントのデバッグ記録（作業用・増え続けるので管理しない）
+.mso/
