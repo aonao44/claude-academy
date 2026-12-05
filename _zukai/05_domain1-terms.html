@@ -139,7 +139,7 @@ footer{margin-top:48px;padding-top:14px;border-top:1px solid var(--line);font-si
 
 <!-- 00b -->
 <h2 id="s0b"><span class="n">00</span>一連の流れ ─ 依頼から返事まで（実データ）</h2>
-<p>登場するのは4者：<span class="who user" style="font-size:12px;font-weight:700;padding:1px 8px;border-radius:4px;background:var(--code-bg)">エンドユーザー</span> <span class="who mine" style="font-size:12px;font-weight:700;padding:1px 8px;border-radius:4px">自分のコード（ループ）</span> <span class="who api" style="font-size:12px;font-weight:700;padding:1px 8px;border-radius:4px">Claude</span> と、自分の関数・DB。<strong>エンドユーザーと Claude は直接話さない。</strong>全部、自分のコードを経由する。以下は <code>labs/scenario1-no-mcp</code> の見本ログ（対策なし）そのもの。</p>
+<p>登場するのは4者：<span class="who user" style="font-size:12px;font-weight:700;padding:1px 8px;border-radius:4px;background:var(--code-bg)">エンドユーザー</span> <span class="who mine" style="font-size:12px;font-weight:700;padding:1px 8px;border-radius:4px">自分のコード（ループ）</span> <span class="who api" style="font-size:12px;font-weight:700;padding:1px 8px;border-radius:4px">Claude</span> と、自分の関数・DB。<strong>エンドユーザーと Claude は直接話さない。</strong>全部、自分のコードを経由する。以下は <code>app</code> の見本ログ（対策なし）そのもの。</p>
 <div class="steps">
 
 <div class="step"><div class="no">0</div><div>
@@ -535,7 +535,7 @@ INSERT INTO refunds (order_id, amount, to_customer_id) VALUES ('O-42', 12800, 'C
 </div>
 
 <footer>
-対応する実装: <code>labs/scenario1-no-mcp/agent.py</code>（<code>stop_reason</code> の分岐 L94 / <code>tool_use</code> の取り出し L97-103 / A 関門 L107-118 / <code>tool_result</code> L136-140）。
+対応する実装: <code>app/agent.py</code>（<code>stop_reason</code> の分岐 L94 / <code>tool_use</code> の取り出し L97-103 / A 関門 L107-118 / <code>tool_result</code> L136-140）。
 関連: <a href="04_trace-replay.html">04 やりとり再生</a> / <a href="03_scenario1-code-map.html">03 コード地図</a> / <a href="02_scenario1.html">02 シナリオ1の解剖</a> / <a href="01_agent-overview.html">01 エージェントの全体像</a>
 </footer>
 </div>

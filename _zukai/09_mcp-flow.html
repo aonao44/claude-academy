@@ -100,7 +100,7 @@ th{background:var(--code-bg);font-weight:600}
 </svg>
 </div>
 
-<div class="note key"><b>MCP（規格）が決めているのは会話②の話し方だけ</b>です。会話①は、これまで練習用コード <code>labs/scenario1-no-mcp/agent.py</code> で見てきた Messages API（system・tools・messages を送り、tool_use が返る）そのものです。</div>
+<div class="note key"><b>MCP（規格）が決めているのは会話②の話し方だけ</b>です。会話①は、これまで練習用コード <code>app/agent.py</code> で見てきた Messages API（system・tools・messages を送り、tool_use が返る）そのものです。</div>
 
 <h2><span class="n">2</span>最初から最後までの流れ</h2>
 <p>縦に時間が流れます。オレンジの線が会話①、紫の線が会話②、緑の線は MCP サーバーと Gmail の間（MCP とは関係のない、Google の API）です。</p>
@@ -216,5 +216,5 @@ th{background:var(--code-bg);font-weight:600}
 </table></div>
 
 <h2><span class="n">4</span>練習用コードとの関係</h2>
-<p><code>labs/scenario1-no-mcp/</code> では、ツールの中身（<code>tools.py</code>）を自分のプログラムの中に直接書いていました。つまり、会話②がなく、⑦〜⑨の代わりに自分の関数を直接呼んでいます。MCP にすると、その関数が別のプログラム（MCP サーバー）に引っ越し、間を MCP の決まった話し方でつなぐことになります。Claude 側（会話①）は何も変わりません。</p>
+<p><code>app/</code> では、ツールの中身（<code>tools.py</code>）を自分のプログラムの中に直接書いていました。つまり、会話②がなく、⑦〜⑨の代わりに自分の関数を直接呼んでいます。MCP にすると、その関数が別のプログラム（MCP サーバー）に引っ越し、間を MCP の決まった話し方でつなぐことになります。Claude 側（会話①）は何も変わりません。</p>
 </div>

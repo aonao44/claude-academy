@@ -1,0 +1,469 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>組み込みツールと MCP</title>
+<style>
+:root {
+  --bg: #f6f6f3; --panel: #ffffff; --ink: #1d1d1b; --muted: #6b6b66; --line: #dcdcd6;
+  --code: #6a4fc2; --sdk: #d0711b; --builtin: #2f6fdb; --mcp: #0f8a8a; --files: #1f8a5b;
+  --bad: #c8322f; --badbg: #fde8e7; --ok: #1f8a5b; --okbg: #e3f4ea; --hl: #fff6d6;
+  --term: #111418; --termink: #d7dde4; --add: #e3f4ea; --del: #fde8e7;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #161615; --panel: #1f1f1d; --ink: #ecece8; --muted: #9a9a93; --line: #3a3a36;
+    --code: #a68ef0; --sdk: #f0a45b; --builtin: #6b9cf0; --mcp: #4fc9c9; --files: #5cc796;
+    --bad: #f07572; --badbg: #3a1f1e; --ok: #5cc796; --okbg: #1c3326; --hl: #3a341c;
+    --term: #0b0d10; --termink: #d7dde4; --add: #1c3326; --del: #3a1f1e;
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink);
+  font: 14px/1.55 -apple-system, "Hiragino Sans", "Noto Sans JP", sans-serif; }
+header { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; padding: 8px 16px;
+  border-bottom: 1px solid var(--line); background: var(--panel); position: sticky; top: 0; z-index: 5; }
+header h1 { font-size: 15px; margin: 0 8px 0 0; }
+a.plain, button.plain { border: 1px solid var(--line); background: var(--panel); color: var(--ink); border-radius: 8px;
+  padding: 5px 10px; font: inherit; cursor: pointer; text-decoration: none; }
+button.go { border: 0; background: var(--builtin); color: #fff; border-radius: 8px; padding: 6px 14px; font: inherit; cursor: pointer; }
+button:disabled { opacity: .5; cursor: default; }
+.meter { margin-left: auto; color: var(--muted); font-variant-numeric: tabular-nums; font-size: 12px; }
+#intro { padding: 10px 16px; color: var(--muted); font-size: 13px; border-bottom: 1px solid var(--line); }
+#intro b { color: var(--ink); }
+.panel { margin: 10px 16px; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; }
+.panel h2 { font-size: 14px; margin: 0 0 6px; }
+.panel .note { color: var(--muted); font-size: 12px; margin: 4px 0 6px; }
+#prompt { width: 100%; min-height: 56px; resize: vertical; font: inherit; padding: 6px 8px; border-radius: 8px;
+  border: 1px solid var(--line); background: var(--bg); color: var(--ink); }
+/* ツールの札：使われると光って回数が増える */
+#cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 8px; padding: 0 16px 10px; }
+.card { background: var(--panel); border: 1.5px solid var(--line); border-radius: 10px; padding: 6px 10px; position: relative; transition: border-color .2s, background .2s; }
+.card h3 { margin: 0; font-size: 14px; font-family: ui-monospace, Menlo, monospace; }
+.card .one { font-size: 12.5px; }
+.card .exam { font-size: 11.5px; color: var(--muted); margin-top: 2px; }
+.card .n { position: absolute; top: 6px; right: 8px; font-size: 12px; font-variant-numeric: tabular-nums; color: var(--muted); }
+.card.on { border-color: var(--builtin); }
+.card.on .n { color: var(--builtin); font-weight: 700; }
+.card.mcp.on { border-color: var(--mcp); } .card.mcp.on .n { color: var(--mcp); }
+.card.flash { background: var(--hl); }
+.card .dn { color: var(--bad); font-weight: 700; }
+/* レーン */
+.lanes-head { display: grid; grid-template-columns: repeat(5, 1fr); background: var(--panel); border-block: 1px solid var(--line); }
+.lanes-head div { text-align: center; padding: 8px 4px 6px; font-weight: 600; font-size: 13px; }
+.lanes-head small { display: block; font-weight: 400; color: var(--muted); font-size: 11px; }
+#rows { position: relative; padding-bottom: 16px; min-height: 120px;
+  background-image: linear-gradient(var(--line), var(--line)), linear-gradient(var(--line), var(--line)), linear-gradient(var(--line), var(--line)),
+                    linear-gradient(var(--line), var(--line)), linear-gradient(var(--line), var(--line));
+  background-size: 2px 100%; background-repeat: no-repeat;
+  background-position: 10% 0, 30% 0, 50% 0, 70% 0, 90% 0; }
+.row { min-height: 40px; padding: 3px 0; animation: pop .25s ease-out; }
+@keyframes pop { from { opacity: 0; transform: translateY(-4px); } }
+.arrow { position: relative; cursor: pointer; padding: 2px 0 8px; border-radius: 6px; }
+.arrow:hover, .arrow.sel, .box:hover, .box.sel, .fx:hover, .fx.sel { background: var(--hl); }
+.arrow .lbl { font-size: 12px; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.arrow .shaft { height: 2px; background: currentColor; position: relative; }
+.arrow.r .shaft::after, .arrow.l .shaft::before { content: ""; position: absolute; top: -5px; border: 6px solid transparent; }
+.arrow.r .shaft::after { right: -2px; border-left: 9px solid currentColor; border-right: 0; }
+.arrow.l .shaft::before { left: -2px; border-right: 9px solid currentColor; border-left: 0; }
+.box { display: inline-block; position: relative; transform: translateX(-50%); max-width: 46%; cursor: pointer; border: 1.5px solid currentColor;
+  border-radius: 8px; padding: 4px 8px; font-size: 12px; background: var(--panel); text-align: center; }
+.box.bad { color: var(--bad); background: var(--badbg); font-weight: 600; }
+.box.okb { color: var(--ok); background: var(--okbg); font-weight: 600; }
+.why { font-size: 11.5px; color: var(--muted); text-align: center; margin-top: -2px; padding: 0 8px; }
+.c-code { color: var(--code); } .c-sdk { color: var(--sdk); } .c-builtin { color: var(--builtin); }
+.c-mcp { color: var(--mcp); } .c-files { color: var(--files); }
+/* 矢印の下に出す「ファイルに何が起きたか」 */
+.fx { margin: 2px 10% 4px auto; width: 62%; cursor: pointer; border-radius: 8px; font: 12px/1.45 ui-monospace, Menlo, monospace;
+  border: 1px solid var(--line); background: var(--panel); overflow: hidden; }
+.fx.left { margin: 2px auto 4px 2%; }
+.fx .hd { padding: 3px 8px; font-family: -apple-system, "Hiragino Sans", sans-serif; font-size: 11.5px; color: var(--muted); border-bottom: 1px solid var(--line); }
+.fx pre { margin: 0; padding: 4px 8px; white-space: pre-wrap; word-break: break-all; max-height: 220px; overflow: auto; }
+.fx .del { background: var(--del); } .fx .add { background: var(--add); }
+.fx .del::before { content: "- "; color: var(--bad); } .fx .add::before { content: "+ "; color: var(--ok); }
+.fx .ln, .fx .del, .fx .add { display: block; white-space: pre-wrap; }
+.fx .no { color: var(--muted); display: inline-block; min-width: 3.2em; }
+.fx mark { background: #ffd54a; color: #000; border-radius: 2px; }
+.fx.term { background: var(--term); border-color: var(--term); }
+.fx.term .hd { color: #8b95a1; border-color: #2a2f36; }
+.fx.term pre { color: var(--termink); }
+.fx.term .cmd { color: #9ece6a; } .fx.term .err { color: #f7a8a6; } .fx.term .code0 { color: #9ece6a; } .fx.term .code1 { color: #f07572; font-weight: 700; }
+.chips { display: flex; flex-wrap: wrap; gap: 4px; padding: 4px 8px; }
+.chip { font-size: 11.5px; padding: 1px 7px; border-radius: 10px; border: 1px solid var(--line); }
+.chip.hit { border-color: var(--files); color: var(--files); font-weight: 700; }
+/* 右：ファイル一覧と詳細（スクロールしても右側に貼りついたまま。上端はヘッダーの高さ --hh の下） */
+#flow { display: grid; grid-template-columns: minmax(0, 1fr) minmax(320px, 34%); align-items: start; }
+#flowMain { min-width: 0; }
+#side { position: sticky; top: var(--hh, 50px); max-height: calc(100vh - var(--hh, 50px)); overflow: auto;
+  border-left: 1px solid var(--line); border-top: 1px solid var(--line); background: var(--panel); padding: 8px 12px; }
+@media (max-width: 900px) { #flow { grid-template-columns: 1fr; } #side { position: static; max-height: none; border-left: 0; } }
+#side h2 { font-size: 13px; margin: 2px 0 4px; }
+#tree { font: 12.5px/1.6 ui-monospace, Menlo, monospace; max-height: 34vh; overflow: auto; border: 1px solid var(--line); border-radius: 8px; padding: 4px 6px; background: var(--bg); }
+#tree .dir { color: var(--muted); }
+#tree .f { cursor: pointer; border-radius: 4px; padding: 0 4px; display: flex; gap: 6px; align-items: baseline; }
+#tree .f:hover, #tree .f.sel { background: var(--hl); }
+#tree .f.last { outline: 2px solid var(--builtin); }
+#tree .tag { font-family: -apple-system, "Hiragino Sans", sans-serif; font-size: 10.5px; padding: 0 5px; border-radius: 8px; border: 1px solid currentColor; }
+#tree .t-glob { color: var(--builtin); } #tree .t-grep { color: var(--files); } #tree .t-read { color: var(--muted); }
+#tree .t-edit { color: var(--sdk); } #tree .t-new { color: #fff; background: var(--ok); border-color: var(--ok); font-weight: 700; }
+#tree .t-write { color: var(--ok); }
+#sandbox { font-size: 11px; color: var(--muted); word-break: break-all; margin: 2px 0 8px; }
+#jsonTitle { font-size: 12px; color: var(--muted); margin-top: 10px; border-top: 1px solid var(--line); padding-top: 8px; }
+#detailFx:empty { display: none; }
+#detailFx .fx { width: 100%; margin: 6px 0; }
+#detailFx .fx pre { max-height: none; }
+#code { margin: 6px 0 0; padding: 8px 10px; overflow: auto; border-radius: 6px; background: var(--bg); border: 1px solid var(--line);
+  font: 12px/1.45 ui-monospace, Menlo, monospace; white-space: pre; }
+#code:empty { display: none; }
+#code .who, #code .note, #code .path, #code .ln { display: block; }
+#code .who { font-weight: 700; font-family: inherit; color: #7aa2f7; }
+#code .note { color: var(--muted); font-family: inherit; white-space: normal; }
+#code .path { color: #9ece6a; margin-top: 6px; }
+#code .gap { color: var(--muted); }
+#json { margin: 6px 0 0; font: 12px/1.45 ui-monospace, Menlo, monospace; white-space: pre-wrap; word-break: break-all; }
+/* まとめ */
+#summary { display: none; } #summary.on { display: block; }
+.tbl { border-collapse: collapse; width: 100%; margin: 6px 0 10px; font-variant-numeric: tabular-nums; }
+.tbl th, .tbl td { border: 1px solid var(--line); padding: 5px 7px; text-align: left; font-size: 12.5px; vertical-align: top; }
+.tbl th { background: var(--bg); font-weight: 600; white-space: nowrap; }
+.tbl td ul { margin: 0; padding-left: 1.2em; }
+.tablewrap { overflow-x: auto; }
+.stats { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0 8px; }
+.stat { border: 1px solid var(--line); border-radius: 8px; padding: 4px 10px; font-size: 13px; }
+.stat b { font-size: 16px; font-variant-numeric: tabular-nums; }
+.stat.good { border-color: var(--ok); background: var(--okbg); } .stat.badst { border-color: var(--bad); background: var(--badbg); }
+.order { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; font-size: 12px; margin-bottom: 8px; }
+.order span.s { border: 1px solid var(--line); border-radius: 10px; padding: 0 7px; font-family: ui-monospace, Menlo, monospace; }
+pre.snip { margin: 0; padding: 6px 8px; border-radius: 6px; background: var(--bg); border: 1px solid var(--line);
+  font: 12px/1.45 ui-monospace, Menlo, monospace; white-space: pre-wrap; }
+</style>
+</head>
+<body>
+<header>
+  <h1>組み込みツール ＋ MCP（Claude Code の中）</h1>
+  <a class="plain" href="/">← 見える化チャットへ</a>
+  <a class="plain" href="/batch">リアルタイム vs バッチ（Q11）</a>
+  <button class="plain" id="presetFix" title="既定の依頼：ISSUE-42 を直してテストし、CHANGELOG.md を書く">依頼：ISSUE-42 を直す</button>
+  <button class="plain" id="presetSearch" title="ファイルは変えずに、Glob（名前で探す）と Grep（中身で探す）の違いを見る依頼">Glob と Grep を比べる</button>
+  <button class="plain" id="presetSafe" title="わざとサンドボックスの外を触らせる依頼。PreToolUse フックが止めるのを見る">安全装置を試す</button>
+  <button class="go" id="run">実際に流す</button>
+  <span class="meter" id="meter">—</span>
+</header>
+<div id="intro">
+  練習用の小さなお店のコード <b>mini_shop</b>（割引が二重にかかるバグ入り）を、実行のたびに<b>まっさらな一時フォルダ（サンドボックス）</b>へコピーし、
+  Agent SDK で Claude Code を1回だけ動かす。使えるのは組み込みツール <b>Read・Write・Edit・Bash・Grep・Glob</b> と、
+  別プロセスの <b>課題管理 MCP サーバー</b>だけ。台本は無いので、<b>Claude が選んだ順番のまま</b>出る（毎回少し違う）。
+  サンドボックスの外に触る・許可していないコマンドを打つと、自分のコードの <b>PreToolUse フック</b>が止めて赤い ⛔ が出る。
+  haiku で1回 $0.05 前後。
+</div>
+<div class="panel">
+  <h2>Claude への依頼（書き換えてよい）</h2>
+  <textarea id="prompt"></textarea>
+  <div class="note" id="cfg">（読み込み中）</div>
+</div>
+<div id="cards"></div>
+<div class="panel" id="summary"></div>
+<div id="flow"><div id="flowMain">
+<div class="lanes-head">
+  <div class="c-code">自分のコード<small>agent_tools.py（Python）</small></div>
+  <div class="c-sdk">Agent SDK（Claude Code）<small>↔ Claude API に聞く</small></div>
+  <div class="c-builtin">組み込みツール<small>Claude Code の中で実行</small></div>
+  <div class="c-mcp">MCP サーバー<small>課題管理・別プロセス</small></div>
+  <div class="c-files">サンドボックスのファイル<small>一時フォルダの mini_shop/</small></div>
+</div>
+<div id="rows"></div>
+</div>
+<aside id="side">
+  <h2>サンドボックスのファイル</h2>
+  <div id="sandbox">（実行するとここに一時フォルダの場所が出る。中身は実行のたびに作り直す）</div>
+  <div id="tree"></div>
+  <div id="jsonTitle">矢印・箱・ファイルをクリックすると、その瞬間の実 JSON と、動いたコードが出ます</div>
+  <div id="detailFx"></div>
+  <pre id="code"></pre>
+  <pre id="json"></pre>
+</aside></div>
+<script>
+const LANES = ["code", "sdk", "builtin", "mcp", "files"];
+/* ヘッダーは折り返して高さが変わるので、右の欄を貼りつける位置を高さに合わせる */
+new ResizeObserver(() => document.documentElement.style.setProperty("--hh", document.querySelector("header").offsetHeight + "px"))
+  .observe(document.querySelector("header"));
+const $ = s => document.querySelector(s);
+/* 文字はすべて textContent で入れる（Claude の文章やファイルの中身をそのまま HTML にしない） */
+function h(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+
+/* ツールの札：1行の説明と、試験で問われるところ */
+const CARDS = [
+  { key: "Glob", one: "ファイルの「名前・場所」で探す", exam: "例 **/*.py。中身は見ない。中身を探すなら Grep" },
+  { key: "Grep", one: "ファイルの「中身」から文字列を探す", exam: "正規表現。既定はファイル名だけ返す（output_mode で行も）" },
+  { key: "Read", one: "ファイルを読む", exam: "読むだけ。Edit の前に Read が要る" },
+  { key: "Edit", one: "1か所だけ一致する文字列を置き換える", exam: "old_string が一意でないと失敗。代わりは Read＋Write" },
+  { key: "Write", one: "ファイルを丸ごと書く・新しく作る", exam: "既存なら全部置き換わる。部分修正は Edit" },
+  { key: "Bash", one: "コマンドを実行する", exam: "テスト実行など。危ないので許可リスト＋フックで絞る" },
+  { key: "MCP", one: "外部のサーバーのツール（mcp__issues__*）", exam: "ツール＝操作（引数を決めて呼ぶ）／リソース＝読む材料（URI で指す）", mcp: true },
+];
+const cardKey = t => (t || "").startsWith("mcp__") ? "MCP" : t;
+
+let info = null, running = false, t0 = 0, timer = null, selEl = null, cost = 0;
+let counts = {}, denies = {}, files = {}, initial = new Set(), marks = {}, lastFile = null, sandbox = "";
+
+function renderCards(flash) {
+  const box = $("#cards"); box.textContent = "";
+  for (const c of CARDS) {
+    const d = h("div", "card" + (c.mcp ? " mcp" : "") + (counts[c.key] || denies[c.key] ? " on" : "") + (flash === c.key ? " flash" : ""));
+    d.appendChild(h("h3", null, c.key));
+    const n = h("span", "n", `${counts[c.key] || 0}回`);
+    if (denies[c.key]) n.appendChild(h("span", "dn", `・⛔${denies[c.key]}`));
+    d.appendChild(n);
+    d.appendChild(h("div", "one", c.one));
+    d.appendChild(h("div", "exam", c.exam));
+    box.appendChild(d);
+  }
+}
+
+/* ファイル一覧：Glob＝名前が当たった / Grep＝中身が当たった（行数）/ Read＝読んだ / Edit＝置き換えた / Write＝書いた（NEW＝新しく作った） */
+function mark(path, tag, extra) {
+  if (!path) return;
+  (marks[path] = marks[path] || {})[tag] = extra ?? true;
+  lastFile = path;
+}
+function renderTree() {
+  const box = $("#tree"); box.textContent = "";
+  const paths = Object.keys(files).sort((a, b) => {
+    const da = a.includes("/") ? 0 : 1, db = b.includes("/") ? 0 : 1;   // フォルダの中を先に、直下のファイルを後に
+    return da - db || a.localeCompare(b);
+  });
+  let dir = null;
+  for (const p of paths) {
+    const parts = p.split("/"), d = parts.slice(0, -1).join("/");
+    if (d !== dir) { dir = d; if (d) box.appendChild(h("div", "dir", "📁 " + d + "/")); }
+    const row = h("div", "f" + (p === lastFile ? " last" : ""));
+    row.appendChild(h("span", null, (d ? "   " : "") + "📄 " + parts[parts.length - 1]));
+    const m = marks[p] || {};
+    if (!initial.has(p)) row.appendChild(h("span", "tag t-new", "NEW"));
+    if (m.glob) row.appendChild(h("span", "tag t-glob", "Glob"));
+    if (m.grep) row.appendChild(h("span", "tag t-grep", `Grep ${m.grep}行`));
+    if (m.read) row.appendChild(h("span", "tag t-read", "Read"));
+    if (m.edit) row.appendChild(h("span", "tag t-edit", "Edit"));
+    if (m.write) row.appendChild(h("span", "tag t-write", "Write"));
+    row.onclick = () => showFile(p, row);
+    box.appendChild(row);
+  }
+}
+function showFile(p, row) {
+  if (selEl) selEl.classList.remove("sel");
+  selEl = row; row.classList.add("sel");
+  $("#jsonTitle").textContent = `ファイル：${p}（いまのサンドボックスの中身）`;
+  $("#code").textContent = ""; $("#json").textContent = "";
+  const fx = $("#detailFx"); fx.textContent = "";
+  const lines = (files[p] || "").split("\n");
+  fx.appendChild(fxBlock(`${p}（${lines.length}行）`, pre => lines.forEach((l, i) => lineNo(pre, i + 1, l))));
+}
+
+/* ── 「ファイルに何が起きたか」の小さな箱 ── */
+function fxBlock(head, fill, cls) {
+  const d = h("div", "fx" + (cls ? " " + cls : ""));
+  d.appendChild(h("div", "hd", head));
+  const pre = h("pre"); fill(pre, d); d.appendChild(pre);
+  return d;
+}
+function lineNo(pre, no, text, pattern, prefix) {
+  const s = h("span", "ln"); if (prefix) s.appendChild(h("span", null, prefix)); s.appendChild(h("span", "no", String(no)));
+  if (pattern) {
+    let rx; try { rx = new RegExp(pattern, "gi"); } catch (e) { rx = null; }
+    let i = 0, m;
+    if (rx) while ((m = rx.exec(text)) && m[0]) { s.appendChild(document.createTextNode(text.slice(i, m.index))); s.appendChild(h("mark", null, m[0])); i = m.index + m[0].length; }
+    s.appendChild(document.createTextNode(text.slice(i)));
+  } else s.appendChild(document.createTextNode(text));
+  pre.appendChild(s);
+}
+function effectBox(ev, big) {
+  const e = ev.effect; if (!e) return null;
+  if (e.type === "glob") {
+    const d = h("div", "fx"); d.appendChild(h("div", "hd", `Glob "${e.pattern}" → 名前が当たったファイル ${e.matched.length}件（中身は見ていない）`));
+    const c = h("div", "chips"); (e.matched.length ? e.matched : ["（0件）"]).forEach(f => c.appendChild(h("span", "chip hit", f))); d.appendChild(c); return d;
+  }
+  if (e.type === "grep") return fxBlock(`Grep "${e.pattern}" → ${e.files.length}ファイル・${e.hits.length}行` +
+      (e.hits_source === "local" ? "（ツールが返したのはファイル名だけ。行は画面用に同じ条件で探し直したもの）" : "（ツールが返した行）"),
+    pre => { if (!e.hits.length) pre.textContent = "（ヒットなし）";
+      for (const x of e.hits) lineNo(pre, x.line, x.text, e.pattern, x.path + ":"); });
+  if (e.type === "read") {
+    const rows = big ? e.excerpt : e.excerpt.slice(0, 8);
+    return fxBlock(`Read ${e.path}（${e.excerpt.length}行を読んだ${!big && e.excerpt.length > 8 ? "・先頭8行だけ表示。クリックで全部" : ""}）`,
+      pre => rows.forEach(([no, l]) => lineNo(pre, no, l)));
+  }
+  if (e.type === "edit") return fxBlock(`Edit ${e.path}：old_string → new_string${e.ok ? "" : "（失敗：" + (e.error || "") + "）"}${e.replace_all ? "（replace_all）" : ""}`,
+    pre => { e.old.split("\n").forEach(l => pre.appendChild(h("span", "del", l))); e.new.split("\n").forEach(l => pre.appendChild(h("span", "add", l))); });
+  if (e.type === "write") return fxBlock(`Write ${e.path}：${e.new ? "✨ 新しく作った（NEW）" : "丸ごと書き直した"}`,
+    pre => (big ? e.content : e.content.split("\n").slice(0, 12).join("\n")).split("\n").forEach(l => pre.appendChild(h("span", "add", l))));
+  if (e.type === "bash") return fxBlock(`ターミナル（cwd＝サンドボックス）${e.tests ? "・テスト " + e.tests : ""}`, pre => {
+    pre.appendChild(h("span", "cmd", "$ " + e.command + "\n"));
+    if (e.stdout) pre.appendChild(h("span", null, e.stdout.replace(/\s+$/, "") + "\n"));
+    if (e.stderr) pre.appendChild(h("span", "err", e.stderr.replace(/\s+$/, "") + "\n"));
+    pre.appendChild(h("span", e.exit_code === 0 ? "code0" : "code1", `[終了コード ${e.exit_code}]`));
+  }, "term");
+  if (e.type === "mcp") return fxBlock(`MCP ${e.name}(${JSON.stringify(e.args)}) の返事（別プロセスの課題管理から）`,
+    pre => { pre.textContent = typeof e.result === "string" ? e.result : JSON.stringify(e.result, null, 2); });
+  return null;
+}
+
+/* ── 右の詳細 ── */
+function codeOf(ev) { return info && info.code_refs && info.code_refs.tools && info.code_refs.tools[ev.kind]; }
+function select(el, ev) {
+  if (selEl) selEl.classList.remove("sel");
+  selEl = el; el.classList.add("sel");
+  $("#jsonTitle").textContent = ev.title + (ev.why ? "　―　" + ev.why : "");
+  $("#json").textContent = JSON.stringify(ev.json, null, 2);
+  const fx = $("#detailFx"); fx.textContent = "";
+  const b = effectBox(ev, true); if (b) fx.appendChild(b);
+  const c = codeOf(ev), box = $("#code");
+  box.textContent = "";
+  if (!c) return;
+  const add = (cls, text) => { const d = document.createElement("span"); d.className = cls; d.textContent = text; box.appendChild(d); };
+  add("who", c.who);
+  if (c.note) add("note", c.note);
+  for (const r of c.ranges) {
+    add("path", `${r.path}:${r.start}${r.end > r.start ? "-" + r.end : ""}`);
+    let prev = null;
+    for (const [no, text] of r.lines) {
+      if (prev !== null && no > prev + 1) add("ln gap", "   ⋮");
+      add("ln", `${String(no).padStart(4)}  ${text}`);
+      prev = no;
+    }
+  }
+}
+
+/* ── 1イベント＝1行 ── */
+function track(ev) {
+  if (ev.kind === "prepare") { sandbox = ev.sandbox; files = ev.files; initial = new Set(Object.keys(ev.files)); marks = {}; lastFile = null;
+    $("#sandbox").textContent = "場所：" + ev.sandbox; }
+  if (ev.files && ev.kind !== "prepare") files = ev.files;
+  const e = ev.effect;
+  if (ev.kind === "hook_post") { const k = cardKey(ev.tool); counts[k] = (counts[k] || 0) + 1; renderCards(k); }
+  if (ev.kind === "denied") { const k = cardKey(ev.tool); denies[k] = (denies[k] || 0) + 1; renderCards(k); }
+  if (e && ev.kind.startsWith("effect_")) {
+    if (e.type === "glob") e.matched.forEach(f => mark(f, "glob"));
+    if (e.type === "grep") { const by = {}; e.hits.forEach(x => by[x.path] = (by[x.path] || 0) + 1); e.files.forEach(f => mark(f, "grep", by[f] || "?")); }
+    if (e.type === "read") mark(e.path, "read");
+    if (e.type === "edit" && e.ok) mark(e.path, "edit");
+    if (e.type === "write" && e.ok) mark(e.path, "write");
+  }
+  if (ev.cost) cost = ev.cost;
+  renderTree();
+}
+function draw(ev) {
+  track(ev);
+  if (ev.kind === "summary") return showSummary(ev);
+  const row = h("div", "row");
+  let el;
+  if (ev.from) {
+    const a = LANES.indexOf(ev.from), b = LANES.indexOf(ev.to);
+    el = h("div", `arrow ${b > a ? "r" : "l"} c-${ev.from}`);
+    el.style.marginLeft = `${Math.min(a, b) * 20 + 10}%`;
+    el.style.width = `${Math.abs(b - a) * 20}%`;
+    el.appendChild(h("div", "lbl", ev.title)); el.appendChild(h("div", "shaft"));
+    if (ev.bad) el.style.color = "var(--bad)";
+    el.title = ev.title;
+  } else {
+    const lane = ev.lane || "code", li = LANES.indexOf(lane);
+    const center = ev.kind === "error";
+    const good = (ev.kind === "finalcheck" && !ev.bad);
+    el = h("div", `box c-${lane}` + (ev.bad || ev.kind === "error" ? " bad" : good ? " okb" : ""), ev.title);
+    el.style.left = center ? "50%" : `${li * 20 + 10}%`;
+    /* 左端・右端の列の箱は、中央寄せだと画面の外にはみ出すので、列の線から内側に向けて置く */
+    if (!center && (li === 0 || li === LANES.length - 1))
+      el.style.transform = li === 0 ? "translateX(-12px)" : "translateX(calc(-100% + 12px))";
+  }
+  el.onclick = () => select(el, ev);
+  row.appendChild(el);
+  if (ev.why) row.appendChild(h("div", "why", ev.why));
+  const fx = effectBox(ev, false);
+  if (fx) { if (ev.lane === "code") fx.classList.add("left"); fx.onclick = () => select(fx, ev); row.appendChild(fx); }
+  $("#rows").appendChild(row);
+  select(el, ev);
+  if (ev.kind === "error") stop();
+}
+
+function showSummary(ev) {
+  const s = ev.summary, box = $("#summary");
+  box.textContent = "";
+  box.appendChild(h("h2", null, "結果のまとめ"));
+  const st = h("div", "stats");
+  const stat = (label, val, cls) => { const d = h("div", "stat" + (cls ? " " + cls : "")); d.appendChild(document.createTextNode(label + " ")); d.appendChild(h("b", null, val)); st.appendChild(d); };
+  stat("周回", s.turns ?? "—");
+  stat("費用", s.cost != null ? "$" + s.cost.toFixed(4) : "—");
+  stat("テスト（前）", s.tests_before ? "通る" : "失敗", s.tests_before ? "good" : "badst");
+  stat("テスト（後）", s.tests_after ? "✅ 通る" : "❌ 失敗", s.tests_after ? "good" : "badst");
+  stat("CHANGELOG.md", s.changelog != null ? "✨ できた" : "無い", s.changelog != null ? "good" : "badst");
+  stat("終わり方", s.subtype || "—");
+  box.appendChild(st);
+  const ord = h("div", "order"); ord.appendChild(h("span", null, "Claude が選んだ順番："));
+  s.order.forEach((t, i) => { if (i) ord.appendChild(h("span", null, "→")); ord.appendChild(h("span", "s", t)); });
+  box.appendChild(ord);
+  const t = h("table", "tbl");
+  const hr = h("tr"); ["ツール", "実行した回数", "止めた（⛔）", "何をしたか"].forEach(x => hr.appendChild(h("th", null, x))); t.appendChild(hr);
+  for (const r of s.tools) {
+    const tr = h("tr");
+    tr.appendChild(h("td", null, r.label)); tr.appendChild(h("td", null, String(r.count))); tr.appendChild(h("td", null, r.denied ? String(r.denied) : "—"));
+    const td = h("td"), ul = h("ul"); r.did.forEach(d => ul.appendChild(h("li", null, d))); td.appendChild(ul); tr.appendChild(td);
+    t.appendChild(tr);
+  }
+  const unused = CARDS.map(c => c.key).filter(k => !s.tools.some(r => cardKey(r.tool) === k));
+  if (unused.length) { const tr = h("tr"); tr.appendChild(h("td", null, unused.join("・"))); tr.appendChild(h("td", null, "0")); tr.appendChild(h("td", null, "—"));
+    tr.appendChild(h("td", null, "今回は Claude が使わなかった（使うかどうかは Claude が決める。もう一度流すと変わることがある）")); t.appendChild(tr); }
+  box.appendChild(h("div", "tablewrap")).appendChild(t);
+  if (s.changelog != null) { box.appendChild(h("div", "note", "サンドボックスにできた CHANGELOG.md：")); box.appendChild(h("pre", "snip", s.changelog)); }
+  if (s.result) { box.appendChild(h("div", "note", "Claude の最後の報告（ResultMessage.result）：")); box.appendChild(h("pre", "snip", s.result)); }
+  box.classList.add("on");
+  stop();
+}
+
+function tick() {
+  const now = running ? ((performance.now() - t0) / 1000).toFixed(0) + " 秒　" : "";
+  $("#meter").textContent = `${now}費用 $${cost.toFixed(4)}（${(cost * 150).toFixed(1)}円）`;
+}
+function stop() { running = false; clearInterval(timer); $("#run").disabled = false; tick(); }
+
+async function run() {
+  if (running) return;
+  counts = {}; denies = {}; cost = 0; renderCards();
+  $("#rows").textContent = ""; $("#summary").classList.remove("on"); $("#summary").textContent = "";
+  running = true; $("#run").disabled = true; t0 = performance.now(); timer = setInterval(tick, 500); tick();
+  let res;
+  try {
+    res = await fetch("/api/tools/run", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ prompt: $("#prompt").value }) });
+  } catch (e) { draw({ kind: "error", title: "送信エラー：" + e, json: {} }); return; }
+  if (!res.ok || !res.body) { draw({ kind: "error", title: "送信エラー：" + (await res.text()), json: {} }); return; }
+  const reader = res.body.getReader(), dec = new TextDecoder(); let buf = "";
+  for (;;) {
+    const { value, done } = await reader.read();
+    if (done) break;
+    buf += dec.decode(value, { stream: true });
+    let i;
+    while ((i = buf.indexOf("\n")) >= 0) {
+      const line = buf.slice(0, i); buf = buf.slice(i + 1);
+      if (line.trim()) draw(JSON.parse(line));
+    }
+  }
+  if (running) stop();
+}
+$("#run").onclick = run;
+(async () => {
+  renderCards();
+  let t = null;
+  try { t = await (await fetch("/api/tools/info")).json(); } catch (e) {}
+  if (t) {
+    $("#prompt").value = t.default_prompt;
+    $("#presetFix").onclick = () => { $("#prompt").value = t.default_prompt; };
+    $("#presetSafe").onclick = () => { $("#prompt").value = t.safety_prompt; };
+    $("#presetSearch").onclick = () => { $("#prompt").value = t.search_prompt; };
+    files = t.files; initial = new Set(Object.keys(t.files)); renderTree();
+    $("#cfg").textContent = `model=${t.model}・tools=[${t.builtin.join(", ")}]・MCP=${t.mcp_tools.join(", ")}・max_turns=${t.max_turns}・max_budget_usd=${t.max_budget_usd}` +
+      `。Bash で許すのは次の形だけ：${t.safe_bash.join("　")}`;
+  } else $("#cfg").textContent = "（/api/tools/info が読めません。サーバーを再起動してください）";
+  try { info = await (await fetch("/api/info")).json(); } catch (e) {}
+  tick();
+})();
+</script>
+</body>
+</html>

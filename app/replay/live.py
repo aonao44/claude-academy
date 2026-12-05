@@ -1,6 +1,6 @@
 """本物の API で問い合わせを1件流し、ループの各ステップを起きた順にその場で表示する。
 
-  （ラボ直下 labs/scenario1-no-mcp/ から実行する。要 ANTHROPIC_API_KEY）
+  （app/ から実行する。要 ANTHROPIC_API_KEY）
   uv run --managed-python --python 3.12 --with anthropic replay/live.py --auto-reply
 
   --auto-reply    Claude が聞き返して end_turn になったら、お客さん役が本当のメールアドレスを答える

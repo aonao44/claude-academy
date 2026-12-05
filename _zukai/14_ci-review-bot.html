@@ -1,0 +1,237 @@
+<!doctype html>
+<html lang="ja">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CI レビューボットの仕組み</title>
+<style>
+:root{
+  --bg:#fbfaf8; --fg:#1d1c1a; --muted:#5f5b55; --line:#ddd8d0; --card:#fff;
+  --mine:#0e7c86; --mine-bg:#e8f5f6;
+  --theirs:#b8560a; --theirs-bg:#fdf0e2;
+  --gh:#5b54b8; --gh-bg:#eeedfb;
+  --code-bg:#f4f1ec; --warn:#b3261e; --warn-bg:#fbe9e7; --ok:#2e7d32; --ok-bg:#e8f3e9;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#16151a; --fg:#eceaf0; --muted:#a49fae; --line:#35323d; --card:#1f1e25;
+    --mine:#5fd3dd; --mine-bg:#10333a; --theirs:#f0a35c; --theirs-bg:#3a2712;
+    --gh:#a9a3ff; --gh-bg:#26244a;
+    --code-bg:#23222a; --warn:#ff8a80; --warn-bg:#3a1a18; --ok:#81c784; --ok-bg:#1c2e1d;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#16151a; --fg:#eceaf0; --muted:#a49fae; --line:#35323d; --card:#1f1e25;
+  --mine:#5fd3dd; --mine-bg:#10333a; --theirs:#f0a35c; --theirs-bg:#3a2712;
+  --gh:#a9a3ff; --gh-bg:#26244a;
+  --code-bg:#23222a; --warn:#ff8a80; --warn-bg:#3a1a18; --ok:#81c784; --ok-bg:#1c2e1d;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);
+  font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP",sans-serif;line-height:1.7}
+.wrap{max-width:1100px;margin:0 auto;padding:20px 16px 60px}
+h1{font-size:clamp(20px,3vw,26px);margin:0 0 4px}
+h2{font-size:clamp(17px,2.4vw,20px);margin:36px 0 10px;padding-top:10px;border-top:1px solid var(--line)}
+p{margin:6px 0}
+.note{font-size:13px;color:var(--muted)}
+code,pre{font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+code{background:var(--code-bg);padding:.08em .35em;border-radius:4px;font-size:.9em}
+pre{background:var(--code-bg);padding:10px 12px;border-radius:8px;overflow-x:auto;font-size:12.5px;line-height:1.55;margin:6px 0}
+.m{color:var(--mine);font-weight:700}
+.a{color:var(--theirs);font-weight:700}
+.g{color:var(--gh);font-weight:700}
+
+.lead{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin:14px 0}
+.lead b{font-size:1.05em}
+
+/* 登場人物 */
+.cast{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;margin:10px 0}
+.who{border:2px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--card)}
+.who h3{margin:0 0 4px;font-size:15px}
+.who p{font-size:13px;margin:0}
+.who.dev{border-color:var(--muted)}
+.who.gh{border-color:var(--gh);background:var(--gh-bg)}
+.who.code{border-color:var(--mine);background:var(--mine-bg)}
+.who.claude{border-color:var(--theirs);background:var(--theirs-bg)}
+
+/* 時系列（レーン） */
+.lanes{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--card)}
+.lh{font-size:12.5px;font-weight:700;text-align:center;padding:8px 4px;border-bottom:1px solid var(--line)}
+.lh.dev{color:var(--muted)} .lh.gh{color:var(--gh);background:var(--gh-bg)} .lh.code{color:var(--mine);background:var(--mine-bg)} .lh.claude{color:var(--theirs);background:var(--theirs-bg)}
+.row{display:contents}
+.cell{border-bottom:1px dashed var(--line);padding:8px;min-height:44px;font-size:13px}
+.cell:nth-child(4n+1){border-right:1px dashed var(--line)}
+.cell:nth-child(4n+2){border-right:1px dashed var(--line)}
+.cell:nth-child(4n+3){border-right:1px dashed var(--line)}
+.step{display:block;border-radius:8px;padding:6px 8px;border:1px solid var(--line);background:var(--bg)}
+.step.dev{border-color:var(--muted)}
+.step.gh{border-color:var(--gh)}
+.step.code{border-color:var(--mine)}
+.step.claude{border-color:var(--theirs)}
+.num{display:inline-block;min-width:1.6em;font-weight:800}
+@media (max-width:720px){
+  .lanes{grid-template-columns:minmax(0,1fr)}
+  .lh{display:none}
+  .cell:empty{display:none}
+  .cell{border-right:none!important}
+  .cell::before{content:attr(data-lane);display:block;font-size:11px;color:var(--muted)}
+}
+
+/* コメントの解剖 */
+.split{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:16px;align-items:start}
+@media (max-width:820px){.split{grid-template-columns:minmax(0,1fr)}}
+.ghc{border:1px solid var(--line);border-radius:10px;background:var(--card);overflow:hidden}
+.ghc .top{display:flex;gap:8px;align-items:center;padding:8px 12px;border-bottom:1px solid var(--line);font-size:13px;background:var(--code-bg)}
+.ghc .bot{font-size:11px;border:1px solid var(--line);border-radius:999px;padding:0 7px}
+.ghc .body{padding:10px 14px}
+.ghc h4{margin:10px 0 4px;font-size:14.5px}
+.ghc ul{margin:0;padding-left:20px;font-size:13.5px}
+.byc{background:var(--mine-bg);outline:2px solid var(--mine);border-radius:4px;padding:0 3px}
+.byl{background:var(--theirs-bg);outline:2px solid var(--theirs);border-radius:4px;padding:0 3px}
+.hidden{font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:var(--muted);border:1px dashed var(--mine);border-radius:6px;padding:6px 8px;margin-top:10px}
+.key{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;margin:6px 0}
+
+table{border-collapse:collapse;width:100%;font-size:13.5px;margin:8px 0}
+th,td{border:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
+th{background:var(--code-bg)}
+
+.vs{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}
+@media (max-width:820px){.vs{grid-template-columns:minmax(0,1fr)}}
+.box{border:2px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--card)}
+.box.bad{border-color:var(--warn)} .box.good{border-color:var(--ok)}
+.box h3{margin:0 0 6px;font-size:15px}
+.tag{font-size:12px;font-weight:700;border-radius:999px;padding:1px 9px}
+.tag.bad{background:var(--warn-bg);color:var(--warn)} .tag.good{background:var(--ok-bg);color:var(--ok)}
+.sum{background:var(--card);border:2px solid var(--mine);border-radius:12px;padding:12px 16px}
+.sum ol{margin:4px 0;padding-left:22px}
+</style>
+<body>
+<div class="wrap">
+
+<h1>CI レビューボットの仕組み</h1>
+<p class="note">予想問題 5.3（push のたびに同じ指摘をくり返すボット）を、練習用リポジトリ <code>aonao44/claude-academy-citest</code> の PR #2 で実際に動かしたもの。2026-11-27〜30。</p>
+
+<div class="lead">
+  <b>先に結論：「自動レビュー」の箱は、全部を Claude が書いたわけではありません。</b>
+  <p>Claude が書いたのは<span class="a">「何が問題か」の文と、新しい・まだ残っている・直った、の振り分け</span>だけです。
+  見出し・箱の形・投稿・前回の記憶は、すべて<span class="m">自分で書いたプログラム（review.py）</span>がやっています。</p>
+</div>
+
+<h2>1. 登場人物は5つ</h2>
+<div class="cast">
+  <div class="who dev"><h3>👤 開発者（あなた）</h3><p>コードを書いて、コミットして、push する。<b>人がやるのはここまで</b></p></div>
+  <div class="who gh"><h3>🐙 GitHub</h3><p>コードと PR を置いておく場所。push が届くと、決めておいた処理を動かす</p></div>
+  <div class="who gh"><h3>⚙️ GitHub Actions（CI）</h3><p>GitHub が用意する<b>使い捨てのパソコン</b>。<code>review.yml</code> の指示どおりに動いて、終わったら捨てられる</p></div>
+  <div class="who code"><h3>📜 review.py（スクリプト）</h3><p><b>自分で書いたプログラム</b>。Claude を呼ぶ・返事を読む・コメントを組み立てて投稿する</p></div>
+  <div class="who claude"><h3>🤖 Claude API</h3><p>コードを読んで、問題を見つけて判断する。<b>投稿はしない</b>。返事を返すだけ</p></div>
+</div>
+
+<h2>2. 1回の push で起きること（2回目の push の実例）</h2>
+<p class="note">コミット2「価格表のファイルを閉じるよう修正」を push したときの流れ。上から下へ時間が進む。</p>
+
+<div class="lanes">
+  <div class="lh dev">👤 開発者</div><div class="lh gh">🐙 GitHub / ⚙️ Actions</div><div class="lh code">📜 review.py</div><div class="lh claude">🤖 Claude API</div>
+
+  <div class="cell" data-lane="開発者"><span class="step dev"><span class="num">①</span>手元でコミットする<br><span class="note">まだ GitHub は何も知らない</span></span></div><div class="cell" data-lane="GitHub"></div><div class="cell" data-lane="review.py"></div><div class="cell" data-lane="Claude"></div>
+
+  <div class="cell" data-lane="開発者"><span class="step dev"><span class="num">②</span>push する →</span></div><div class="cell" data-lane="GitHub"><span class="step gh">PR のブランチにコミットが届く</span></div><div class="cell" data-lane="review.py"></div><div class="cell" data-lane="Claude"></div>
+
+  <div class="cell" data-lane="開発者"></div><div class="cell" data-lane="GitHub"><span class="step gh"><span class="num">③</span><code>review.yml</code> の「push されたら動け」に当たる → 使い捨てのパソコンを用意して review.py を実行 →</span></div><div class="cell" data-lane="review.py"></div><div class="cell" data-lane="Claude"></div>
+
+  <div class="cell" data-lane="開発者"></div><div class="cell" data-lane="GitHub"></div><div class="cell" data-lane="review.py"><span class="step code"><span class="num">④</span>前回の自分のコメントの<b>隠しメモ</b>を読む<br><span class="note">→「在庫マイナス」「ファイルを閉じない」を指摘済み</span></span></div><div class="cell" data-lane="Claude"></div>
+
+  <div class="cell" data-lane="開発者"></div><div class="cell" data-lane="GitHub"></div><div class="cell" data-lane="review.py"><span class="step code"><span class="num">⑤</span>git の差分で、書き換えられた関数を調べる<br><span class="note">→ <code>load_prices</code></span></span></div><div class="cell" data-lane="Claude"></div>
+
+  <div class="cell" data-lane="開発者"></div><div class="cell" data-lane="GitHub"></div><div class="cell" data-lane="review.py"><span class="step code"><span class="num">⑥</span>依頼文を組み立てて送る →<br><span class="note">前回の指摘＋確かめ直してほしい関数＋stock.py の中身</span></span></div><div class="cell" data-lane="Claude"><span class="step claude">受け取って、コードを読む</span></div>
+
+  <div class="cell" data-lane="開発者"></div><div class="cell" data-lane="GitHub"></div><div class="cell" data-lane="review.py"><span class="step code">← 決まった欄の返事を受け取る</span></div><div class="cell" data-lane="Claude"><span class="step claude"><span class="num">⑦</span><b>判断する</b>（ここだけが Claude の仕事）<br><span class="note">在庫マイナス＝まだ残っている／ファイル＝直った／新しい問題＝なし</span></span></div>
+
+  <div class="cell" data-lane="開発者"></div><div class="cell" data-lane="GitHub"><span class="step gh">← PR にコメントが付く（投稿者：github-actions Bot）</span></div><div class="cell" data-lane="review.py"><span class="step code"><span class="num">⑧</span>欄ごとに振り分けて、見出しをつけてコメントを組み立て、次回用の隠しメモを末尾に入れて投稿する</span></div><div class="cell" data-lane="Claude"></div>
+
+  <div class="cell" data-lane="開発者"><span class="step dev"><span class="num">⑨</span>PR の画面でコメントを見る</span></div><div class="cell" data-lane="GitHub"></div><div class="cell" data-lane="review.py"></div><div class="cell" data-lane="Claude"></div>
+</div>
+<p class="note">使い捨てのパソコンは、⑧のあと捨てられる。だから review.py は何も覚えていられず、④でコメントの隠しメモを読み直している。</p>
+
+<h2>3. コメントの箱を、誰が書いたかで色分け</h2>
+<div class="key"><span><span class="byc">青緑の枠</span>＝ review.py（コード）が書いた</span><span><span class="byl">オレンジの枠</span>＝ Claude が書いた</span></div>
+<div class="split">
+  <div class="ghc">
+    <div class="top"><b>github-actions</b> <span class="bot">Bot</span> <span class="note">commented</span></div>
+    <div class="body">
+      <h4><span class="byc">🤖 自動レビュー</span></h4>
+      <h4><span class="byc">新しい指摘</span></h4>
+      <ul><li><span class="byc">なし</span></li></ul>
+      <h4><span class="byc">前回から残っている指摘（未対応）</span></h4>
+      <ul><li><span class="byc"><code>remove_stock</code>：</span><span class="byl">在庫が負の値になるか確認していないため、qty が stock[item] より大きい場合に不正な負数が格納される</span></li></ul>
+      <h4><span class="byc">直ったもの</span></h4>
+      <ul><li><span class="byc">✅</span> <span class="byl">ファイルをオープンした後、クローズされないままになるため、ファイルディスクリプタがリークする</span></li></ul>
+      <div class="hidden"><span class="byc">&lt;!-- review-state:[…今回の指摘の一覧…] --&gt;</span><br>↑ 画面には出ない隠しメモ。次の push のときに ④ で読まれる</div>
+    </div>
+  </div>
+  <div>
+    <table>
+      <tr><th>部分</th><th>誰が</th></tr>
+      <tr><td>見出し（新しい指摘・前回から残っている・直ったもの）</td><td class="m">review.py</td></tr>
+      <tr><td>どの指摘をどの見出しに入れるか</td><td><span class="a">Claude が判断</span> → <span class="m">review.py が振り分け</span></td></tr>
+      <tr><td>「何が問題か」の文</td><td class="a">Claude</td></tr>
+      <tr><td>✅ や「なし」</td><td class="m">review.py</td></tr>
+      <tr><td>隠しメモ（前回の記憶）</td><td class="m">review.py</td></tr>
+      <tr><td>PR に投稿する</td><td class="m">review.py</td></tr>
+    </table>
+    <p>Claude からは、<b>この形の返事</b>が返ってきただけ。</p>
+<pre>{
+  "findings": [
+    {"function": "remove_stock",
+     "problem": "在庫が負の値になる…",
+     "status": "still_open"}
+  ],
+  "resolved": ["ファイルがクローズされない…"]
+}</pre>
+    <p class="note">欄の形（findings・status・resolved）は、review.py がツールの説明書（JSON スキーマ）で決めて渡したもの。Claude は欄を埋めるだけ。</p>
+  </div>
+</div>
+
+<h2>4. 自作問題 CI-2：返事が「ただの文章」だとどうなるか</h2>
+<p>問題の CI は、Claude Code を <code>claude -p "この PR をレビューして"</code> で動かしていて、<b>返事がただの文章</b>。スクリプトはその文章から「ファイル名:行番号」を探して、行へのコメントを投稿している。</p>
+<div class="vs">
+  <div class="box bad">
+    <h3><span class="tag bad">困っている形</span> 返事が文章</h3>
+<pre>（ある回）
+src/stock.py:12 high ファイルを閉じていない
+
+（別の回）
+レビュー結果は以下のとおりです。
+stock.py の 12行目：重大度は高。…</pre>
+    <p>別の回は、前に説明の文が付き、行番号の書き方も違う → スクリプトが「<code>ファイル名:行番号</code>」を見つけられず<b>失敗</b>（約5%）</p>
+  </div>
+  <div class="box good">
+    <h3><span class="tag good">正解 B</span> 返事を決まった欄で出させる</h3>
+<pre>claude -p "…" --output-format json --json-schema schema.json
+
+{"findings": [
+  {"file": "src/stock.py", "line": 12,
+   "severity": "high", "message": "ファイルを閉じていない"}
+]}</pre>
+    <p>欄が決まっているので、説明の文が入り込む場所がない → スクリプトは <code>file</code> と <code>line</code> を読むだけ</p>
+  </div>
+</div>
+<p>今回のボット（PR #2）は、<b>右側と同じ考え方</b>をツール（<code>report_findings</code>）でやっていた。だから読み取りの失敗は起きなかった。</p>
+<table>
+  <tr><th>選択肢</th><th>やり方</th><th>判定</th></tr>
+  <tr><td>A</td><td>プロンプトで「JSON だけで答えて」と頼み、例を見せる</td><td>お願い＝確率。減るが 0 にならない</td></tr>
+  <tr><td>B</td><td><code>--output-format json</code> と <code>--json-schema</code></td><td class="m">✓ 仕組みで形をそろえる</td></tr>
+  <tr><td>C</td><td>正規表現で後から抜き出す</td><td>後始末。新しいぶれのたびに直す</td></tr>
+  <tr><td>D</td><td>Message Batches API に切り替える</td><td>入れ物が JSON になるだけで、中の返事は文章のまま</td></tr>
+</table>
+
+<h2>5. 3行でまとめると</h2>
+<div class="sum">
+<ol>
+  <li><b>人がやるのは push まで</b>。push をきっかけに、GitHub が使い捨てのパソコンで <span class="m">review.py</span> を動かす</li>
+  <li><span class="m">review.py</span> が、前回の記憶（隠しメモ）と今のコードを <span class="a">Claude</span> に渡し、<span class="a">Claude は判断だけ</span>して、決まった欄で返す</li>
+  <li><span class="m">review.py</span> がそれを振り分けてコメントを組み立て、PR に投稿する。<b>形をそろえる・覚えておく・投稿する</b>はコードの仕事</li>
+</ol>
+</div>
+
+</div>
+</body>
+</html>

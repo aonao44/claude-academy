@@ -1,6 +1,6 @@
 """トレース JSON を、1ステップずつ再生できる1枚の HTML にする。
 
-  （ラボ直下から実行する）
+  （app/ から実行する）
   python3 replay/trace_view.py traces/A.json                      # → traces/A.html
   python3 replay/trace_view.py traces/A.json traces/B.json -o cmp.html   # 複数を切り替えて見比べる
 

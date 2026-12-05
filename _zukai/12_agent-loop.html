@@ -411,7 +411,7 @@ content: [
         if b.type == "tool_use":
             result = IMPL[b.name](**b.input)       # 実際に関数を実行（DB にアクセス）
             … tool_result を messages に足す        # 次の周で Claude に送る</code></pre>
-<p>練習用コード <code>labs/scenario1-no-mcp/agent.py</code> の「50行のループ」と同じ形です。</p>
+<p>練習用コード <code>app/agent.py</code> の「50行のループ」と同じ形です。</p>
 
 <h2><span class="n">6</span>ほかの選択肢は、どこで壊れるか</h2>
 <div class="cards">
@@ -424,7 +424,7 @@ content: [
 </div>
 
 <h2><span class="n">8</span>本物の API で動かした記録（2026-11-01・claude-haiku-4-5）</h2>
-<p><code>labs/scenario1-no-mcp/replay/live.py --auto-reply</code> で実際に1件流した結果です。1ステップずつの再生は <a href="13_live-run-replay.html">13_live-run-replay.html</a>。</p>
+<p><code>app/replay/live.py --auto-reply</code> で実際に1件流した結果です。1ステップずつの再生は <a href="13_live-run-replay.html">13_live-run-replay.html</a>。</p>
 <div class="tbl"><table>
   <tr><th>周</th><th>① 送った messages</th><th>② 返ってきたもの</th><th>③ バックエンドが実行</th></tr>
   <tr><td>1</td><td>1件（お客さん「田中です。スニーカーを返品・返金して」）</td><td><code>end_turn</code>：「メールアドレスとフルネームを教えてください」</td><td>なし（聞き返して Claude の番が終わった）</td></tr>

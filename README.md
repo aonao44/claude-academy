@@ -139,6 +139,5 @@ Claude 認定試験（Anthropic 公式）の取得と、転職先での実務に
 手元の関連リポジトリ（RAG+eval のハンズオン、Bedrock AgentCore のマルチエージェント PoC、
 LangGraph + Agentic RAG の PoC）との対応は `PRIVATE.md` に記載。
 
-- `labs/scenario1-no-mcp/` — CCAR-F シナリオ1（カスタマーサポートエージェント）を MCP 抜きで実装
-- `labs/scenario1-mcp/` — 同シナリオの MCP 版（未実装）
+- `app/` — CCAR-F シナリオ1（カスタマーサポートエージェント）の実装と見える化チャット（`app/README.md`）
 - `_zukai/` — エージェントの全体像とシナリオ1の解剖（図解 HTML）

@@ -23,4 +23,7 @@ PRIVATE.md
 !.env.example
 
 # labs の実行トレース（trace_run.py が毎回生成する）
-labs/*/traces/
+app/traces/
+
+# サブエージェントのデバッグ記録（作業用・増え続けるので管理しない）
+.mso/

@@ -8,7 +8,7 @@
   Claude はこのファイルの存在を知らない。見えるのは tools.py の DEFS（説明書）だけ。
 
 ■ 使い方
-  python3 infra/db.py        # shop.db を作り直して中身を表示する（実行はラボ直下から）
+  python3 infra/db.py        # shop.db を作り直して中身を表示する（実行は app/ から）
 """
 import pathlib
 import sqlite3

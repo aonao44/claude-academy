@@ -231,7 +231,7 @@ tr.total td{font-weight:600}
 <div class="tbl">
 <table>
   <tr><th>状況</th><th>tool_choice</th><th>例</th></tr>
-  <tr><td>ツールを使うかどうかも任せたい。普通に会話で答えてもいい</td><td><code>"auto"</code></td><td>カスタマーサポート（<code>labs/scenario1-no-mcp/agent.py</code>）。挨拶には文章で返し、注文の質問にはツールを使う</td></tr>
+  <tr><td>ツールを使うかどうかも任せたい。普通に会話で答えてもいい</td><td><code>"auto"</code></td><td>カスタマーサポート（<code>app/agent.py</code>）。挨拶には文章で返し、注文の質問にはツールを使う</td></tr>
   <tr><td>必ず構造化して返してほしい。ただし用紙の種類は文書次第</td><td><code>"any"</code></td><td><strong>6.2</strong>：種類のわからない文書の抽出</td></tr>
   <tr><td>Claude に選ばせず、こちらが「この1枚」と決める</td><td><code>{"type": "tool", "name": "…"}</code></td><td>①種類がわかっている文書（「請求書アップロード」ボタンから来たものは必ず請求書）<br>②最初の一手を決めたい：1回目の呼び出しだけ <code>extract_metadata</code>（種類・日付・発行元などの抜き出し）を強制し、その結果を使う2段目（取引先DBで情報を足す等）が飛ばされないようにする</td></tr>
 </table>
