@@ -1,77 +1,39 @@
-# Project Instructions for AI Agents
+# claude-academy
 
-This file provides instructions and context for AI coding agents working on this project.
+Claude 認定試験 **CCAR-F（Claude Certified Architect – Foundations）** の受験準備リポジトリ。
+ユーザーが試験問題を解き、Claude が解説・記録・図解・練習用コードで支える。コードは「試験の題材を手で動かす教材」で、プロダクトではない。
 
-<!-- BEGIN BEADS INTEGRATION v:1 profile:minimal hash:6cd5cc61 -->
-## Beads Issue Tracker
+## フォルダ地図
 
-This project uses **bd (beads)** for issue tracking. Run `bd prime` to see full workflow context and commands.
+| 場所 | 中身 | 触り方 |
+|---|---|---|
+| `学習/` | `CCAR-F とは.md`（試験の仕組み・範囲）・`学習プラン.md`（順番）・`教材.md`（教材カタログ） | 事実の一次参照は `資料/` の公式 Exam Guide。ここは要約 |
+| `記録/` | `回答履歴.md`・`一問一答.md`・`英語一問一答.md`・`英語メモ.md` | 回答のたびに追記する。スコアは必ず `回答履歴.md` から数える（記憶から数えると狂う） |
+| `資料/` | 公式 Exam Guide（v1.0・v1.2・v1.2日本語版）・非公式 PDF 2本 | 第三者の著作物なので git 管理外。読むだけ |
+| `問題集/` | 第三者の練習問題（入手先ごとのサブフォルダ） | git 管理外。読むだけ |
+| `_zukai/` | 図解 HTML（`NN_名前.html`）。一覧は `_zukai/README.md` | 追加したら README に1行足す |
+| `app/` | 試験シナリオを再現する Python の練習用コード。構成と実行方法は `app/README.md` | コマンドは `app/` から実行 |
+| `video/` | 解説動画の素材（whiteboard-anime-harness） | — |
+| `PRIVATE.md` | 個人情報・入社予定先の情報 | git 管理外。中身を他のファイル・コミット・外部サービスに書き写さない |
 
-### Quick Reference
+公式 Exam Guide の版が複数あるので、範囲の根拠を書くときは版も書く（v1.2 で範囲が増えた。差分は `学習/CCAR-F とは.md` §7.1）。
 
-```bash
-bd ready              # Find available work
-bd show <id>          # View issue details
-bd update <id> --claim  # Claim work
-bd close <id>         # Complete work
-```
-
-### Rules
-
-- Use `bd` for ALL task tracking — do NOT use TodoWrite, TaskCreate, or markdown TODO lists
-- Run `bd prime` for detailed command reference and session close protocol
-- Use `bd remember` for persistent knowledge — do NOT use MEMORY.md files
-
-**Architecture in one line:** issues live in a local Dolt DB; sync uses `refs/dolt/data` on your git remote; `.beads/issues.jsonl` is a passive export. See https://github.com/gastownhall/beads/blob/main/docs/SYNC_CONCEPTS.md for details and anti-patterns.
-
-## Agent Context Profiles
-
-The managed Beads block is task-tracking guidance, not permission to override repository, user, or orchestrator instructions.
-
-- **Conservative (default)**: Use `bd` for task tracking. Do not run git commits, git pushes, or Dolt remote sync unless explicitly asked. At handoff, report changed files, validation, and suggested next commands.
-- **Minimal**: Keep tool instruction files as pointers to `bd prime`; use the same conservative git policy unless active instructions say otherwise.
-- **Team-maintainer**: Only when the repository explicitly opts in, agents may close beads, run quality gates, commit, and push as part of session close. A current "do not commit" or "do not push" instruction still wins.
-
-## Session Completion
-
-This protocol applies when ending a Beads implementation workflow. It is subordinate to explicit user, repository, and orchestrator instructions.
-
-1. **File issues for remaining work** - Create beads for anything that needs follow-up
-2. **Run quality gates** (if code changed) - Tests, linters, builds
-3. **Update issue status** - Close finished work, update in-progress items
-4. **Handle git/sync by active profile**:
-   ```bash
-   # Conservative/minimal/default: report status and proposed commands; wait for approval.
-   git status
-
-   # Team-maintainer opt-in only, unless current instructions forbid it:
-   git pull --rebase
-   git push
-   git status
-   ```
-5. **Hand off** - Summarize changes, validation, issue status, and any blocked sync/commit/push step
-
-**Critical rules:**
-- Explicit user or orchestrator instructions override this Beads block.
-- Do not commit or push without clear authority from the active profile or the current user request.
-- If a required sync or push is blocked, stop and report the exact command and error.
-<!-- END BEADS INTEGRATION -->
-
-
-## Build & Test
-
-_Add your build and test commands here_
+## コマンド
 
 ```bash
-# Example:
-# npm install
-# npm test
+python3 app/flashcards/build.py   # 記録/*一問一答.md から単語カードを作り直す。md を直したら必ず実行
 ```
 
-## Architecture Overview
+`app/` のデモの起動方法と依存は `app/README.md` にある。API キーは `.env.local`（読まない・出力しない）。
 
-_Add a brief overview of your project architecture_
+## If X then Y
 
-## Conventions & Patterns
+- If 問題の正誤が出た → then `記録/回答履歴.md` に追記してから解説する。スコアの根拠はこのファイルだけに置くため
+- If 非公式資料（`CCAR-F.pdf`・`guide_ja.pdf`・`問題集/`）の内容を書く → then 【非公式】などの印を付けて公式と区別する。試験範囲を決めているのは公式 Exam Guide だけだから
+- If ファイルを動かす・名前を変える → then `grep -rn` で参照を探して直す。`app/flashcards/build.py` と各 README がパスを直書きしている
+- If 第三者の資料を新しく置く → then `.gitignore` に入っているか `git check-ignore` で確かめる。再配布できないため
 
-_Add your project-specific conventions here_
+## タスク管理
+
+beads（`bd`）を使う。手順はセッション開始時に hook が流す `bd prime`（`.beads/PRIME.md`）に従う。長期の記憶は auto-memory に置き、`bd remember` は使わない。
+コミット・push はユーザーに頼まれたときだけ。

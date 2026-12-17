@@ -2,7 +2,7 @@
 
 Claude 認定試験（Anthropic 公式）の取得と、転職先での実務に向けたインプットを回すプロジェクト。
 
-**→ 何をすべきか・順番・URL は `学習プラン.md`。教材カタログは `教材.md`。ここは事実と未確認事項の置き場。**
+**→ 何をすべきか・順番・URL は `学習/学習プラン.md`。教材カタログは `学習/教材.md`。ここは事実と未確認事項の置き場。**
 
 ## ゴール
 
@@ -72,9 +72,10 @@ Claude 認定試験（Anthropic 公式）の取得と、転職先での実務に
 
 ### 詰まる可能性がある2点
 
-1. **試験は英語のみ。** 公式ページに `Language: English` と明記。日本語試験は未提供、提供時期も未発表
-   - ただし**学習コース（Claude Academy）は日本語対応済み**（2026年8月公開）
-   - 120分で60問＝1問2分。**英語の読解速度が合否を分ける**（受験記3件が一致）
+1. **試験は日本語でも受けられるようになった** （公式 FAQ で確認・2026-12-16。Pearson VUE で予約時に言語を選ぶ）
+   - 以前（2026年夏）は公式ページに `Language: English` とだけあった
+   - 学習コース（Claude Academy）も日本語対応済み（2026年8月公開）
+   - 英語で受ける場合は、120分で60問＝1問2分なので**英語の読解速度が合否を分ける**（受験記3件が一致）
 2. **受験には Claude Partner Network 加盟組織のドメインメールが必須。** 個人 Gmail では登録不可
    - → **入社後、かつ入社予定先が加盟していることが前提**
 
@@ -95,15 +96,17 @@ Claude 認定試験（Anthropic 公式）の取得と、転職先での実務に
 ## 手元の資産（PDF はリポジトリに含まない）
 
 **この3点は第三者の著作物なので、リポジトリには入れていない**（`.gitignore` 済み）。
-各自で下記から取得し、リポジトリ直下にこのファイル名で置くと、本文中の参照が繋がる。
+各自で下記から取得し、`資料/` にこのファイル名で置くと、本文中の参照が繋がる。
 
 | ファイル名 | 正体 | 入手先 |
 |---|---|---|
-| `CCAR-F-exam-guide-official.pdf` | **公式 Exam Guide v1.0（39ページ）。範囲を定義している唯一の一次資料** | [認定ページ](https://anthropic-partners.skilljar.com/claude-certified-architect-foundations-certification) の「Download the exam guide」（ログイン不要） |
+| `CCAR-F-exam-guide-v1.2.pdf` | **公式 Exam Guide v1.2（2026年12月・42ページ）。範囲を定義している唯一の一次資料。最新** | [認定ページ](https://anthropic-partners.skilljar.com/claude-certified-architect-foundations-certification) からリンク（ログイン不要） |
+| `CCAR-F-exam-guide-v1.2-ja.pdf` | **上の公式日本語版**。サンプル問題12問も公式訳で読める | 同上 |
+| `CCAR-F-exam-guide-official.pdf` | 公式 Exam Guide v1.0（2026年7月・39ページ）。旧版。差分は `学習/CCAR-F とは.md` §7.1 | [認定ページ](https://anthropic-partners.skilljar.com/claude-certified-architect-foundations-certification) の「Download the exam guide」（ログイン不要） |
 | `guide_ja.pdf` | paullarionov 氏の非公式日本語学習ガイド 92ページ。**配点は公式と完全一致**し、構成も公式ブループリント準拠。**公式ではない** | [paullarionov/claude-certified-architect](https://github.com/paullarionov/claude-certified-architect) の `pdf/guide_ja.pdf` |
 | `CCAR-F.pdf` | Matthew Purcell 氏の予想問題集 60問（"Written following Exam Guide v1.0 (July 2026)"）。**公式ではない** | 著者の配布元から各自取得 |
 
-**公式は英語のみ。** 日本語試験は未提供で、多言語版の公式資料は存在しない。
+**試験・Exam Guide とも英語と日本語の2言語。** 公式 FAQ："The exam and prep content are available in English and Japanese."（2026-12-16 確認）
 
 ## OpenAI 側（参考・当面動かせない）
 
@@ -129,7 +132,7 @@ Claude 認定試験（Anthropic 公式）の取得と、転職先での実務に
 
 ## 次の一手
 
-1. **`学習プラン.md` STEP 0** — 公式 Exam Guide を Skilljar から入手する（30分）
+1. **`学習/学習プラン.md` STEP 0** — 公式 Exam Guide を Skilljar から入手する（30分）
 2. **STEP 1** — 公式サンプル問題12問 → Purcell v2（60問）を120分計って解き、**ドメイン別に自己採点**
 3. 75%を切ったドメインのコースだけ受ける（STEP 2）
 4. 未確認事項（`PRIVATE.md`）を入社予定先への議事メモに含めて送る

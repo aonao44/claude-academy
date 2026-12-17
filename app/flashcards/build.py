@@ -11,9 +11,9 @@ import json
 import re
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[2]       # リポジトリ直下（md はここにある。このファイルは app/flashcards/）
+ROOT = Path(__file__).resolve().parents[2]       # リポジトリ直下（md は 記録/ にある。このファイルは app/flashcards/）
 HERE = Path(__file__).resolve().parent
-SOURCES = [("英語", ROOT / "英語一問一答.md"), ("内容", ROOT / "一問一答.md")]
+SOURCES = [("英語", ROOT / "記録" / "英語一問一答.md"), ("内容", ROOT / "記録" / "一問一答.md")]
 
 
 def md_inline(s: str) -> str:
