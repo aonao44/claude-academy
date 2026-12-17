@@ -3,7 +3,7 @@
 CCAR-F 公式 Exam Guide **§9 サンプル問題1** をそのまま実験にした。
 「B・C も間違いではないのに、なぜ A がベストなのか」を**数字で見る**のが目的。
 
-参照: `../CCAR-F とは.md` §3（仕組み）・§8（問題の解剖）／`../_zukai/01_agent-overview.html`（図解）
+参照: `../学習/CCAR-F とは.md` §3（仕組み）・§8（問題の解剖）／`../_zukai/01_agent-overview.html`（図解）
 
 ---
 
@@ -43,7 +43,7 @@ app/
 │   └── shop.db       ← 自動生成・git 管理外
 ├── chat_server.py / chat.html   見える化サポートチャット（API / Agent SDK を切り替えて比べる）
 ├── MCP版の設計メモ.md
-├── flashcards/      単語カード（直下の 英語一問一答.md・一問一答.md から作る。`python3 app/flashcards/build.py` → index.html をブラウザで開く）
+├── flashcards/      単語カード（記録/英語一問一答.md・記録/一問一答.md から作る。`python3 app/flashcards/build.py` → index.html をブラウザで開く）
 ├── replay/           やりとりの記録・再生ツール（学習用の観察装置）
 │   ├── trace_run.py
 │   ├── trace_view.py
@@ -314,6 +314,6 @@ uv run --managed-python --python 3.12 --with anthropic==2.12.0 --with claude-age
 
 ## 出典
 
-- `../CCAR-F-exam-guide-official.pdf` — §5 シナリオ1（ツール4本の名前）／§9 Question 1（問題と解説）／
+- `../資料/CCAR-F-exam-guide-official.pdf` — §5 シナリオ1（ツール4本の名前）／§9 Question 1（問題と解説）／
   §7-8（準備方法と演習1）／p.37 In-Scope「control flow based on `stop_reason`, loop termination conditions」
 - リクエスト形状・モデルID は `claude-api` スキルの現行仕様

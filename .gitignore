@@ -9,9 +9,7 @@ __pycache__/
 .beads/proxieddb/
 
 # 再配布不可の第三者資料。入手先は README 参照
-CCAR-F.pdf
-guide_ja.pdf
-CCAR-F-exam-guide-official.pdf
+資料/*.pdf
 
 # 個人情報・先方の会社情報。GitHub には上げない
 PRIVATE.md
@@ -27,3 +25,6 @@ app/traces/
 
 # サブエージェントのデバッグ記録（作業用・増え続けるので管理しない）
 .mso/
+
+# 第三者の練習問題（MIT だが手元学習用。入手先は 学習/教材.md）
+問題集/
