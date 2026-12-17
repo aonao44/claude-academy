@@ -42,6 +42,7 @@ app/
 │   ├── db.py
 │   └── shop.db       ← 自動生成・git 管理外
 ├── chat_server.py / chat.html   見える化サポートチャット（API / Agent SDK を切り替えて比べる）
+├── harness_min.py   いちばん小さいハーネス（ループ＋関門。`uv run --with anthropic==2.12.0 harness_min.py`）
 ├── MCP版の設計メモ.md
 ├── flashcards/      単語カード（記録/英語一問一答.md・記録/一問一答.md から作る。`python3 app/flashcards/build.py` → index.html をブラウザで開く）
 ├── replay/           やりとりの記録・再生ツール（学習用の観察装置）
