@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>公式 Q7 図解：どこで音楽・文章・映画が消えたのか</title>
+<style>
+:root{
+  --bg:#fbfaf8; --fg:#1d1c1a; --muted:#5f5b55; --line:#ddd8d0; --card:#fff;
+  --mine:#0e7c86; --mine-bg:#e8f5f6;
+  --warn:#b3261e; --warn-bg:#fbe9e7; --ok:#2e7d32; --ok-bg:#e8f5e9;
+  --ghost:#b9b3aa; --code-bg:#f4f1ec;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    color-scheme:dark;
+    --bg:#16151a; --fg:#eceaf0; --muted:#a49fae; --line:#35323d; --card:#1f1e25;
+    --mine:#5fd3dd; --mine-bg:#10333a;
+    --warn:#ff8a80; --warn-bg:#3a1a18; --ok:#81c784; --ok-bg:#12331a;
+    --ghost:#6a6574; --code-bg:#23222a;
+  }
+}
+body{margin:0;background:var(--bg);color:var(--fg);
+  font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP",sans-serif;line-height:1.75}
+.wrap{max-width:940px;margin:0 auto;padding:28px 18px 60px}
+header{border-bottom:2px solid var(--line);padding-bottom:14px}
+.eyebrow{font-size:12px;letter-spacing:.08em;color:var(--mine);font-weight:700;margin:0 0 4px}
+h1{font-size:clamp(20px,3.4vw,26px);margin:0 0 6px;text-wrap:balance}
+.lede{color:var(--muted);margin:0;font-size:14px}
+h2{font-size:clamp(17px,2.4vw,20px);margin:36px 0 6px;padding-top:14px;border-top:1px solid var(--line)}
+h2 .n{color:var(--mine);margin-right:.5em}
+p,li{font-size:14.5px}
+.fig{border:1px solid var(--line);border-radius:10px;background:var(--card);padding:12px;margin-top:12px;overflow-x:auto}
+.fig svg{display:block;min-width:760px;width:100%;height:auto}
+svg text{font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP",sans-serif;fill:var(--fg)}
+svg .muted{fill:var(--muted)}
+svg .warn{fill:var(--warn)}
+svg .ok{fill:var(--ok)}
+svg .ghost{fill:var(--ghost)}
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:12px}
+.step{border:1px solid var(--line);border-radius:8px;padding:10px 12px;background:var(--card);font-size:14px}
+.step b{display:block;color:var(--mine);font-size:13px}
+.step.key{border-color:var(--warn);background:var(--warn-bg)}
+.step.key b{color:var(--warn)}
+@media (max-width:620px){.steps{grid-template-columns:1fr}}
+.opts{display:grid;gap:10px;margin-top:12px}
+.opt{border:1px solid var(--line);border-radius:8px;padding:10px 14px;background:var(--card)}
+.opt.right{border-color:var(--ok);background:var(--ok-bg)}
+.opt h3{margin:0 0 4px;font-size:15px}
+.opt .where{font-size:12.5px;font-weight:600;color:var(--muted);margin-left:8px}
+.opt p{margin:4px 0 0;font-size:14px}
+.opt .verdict{font-weight:700;color:var(--warn)}
+.opt.right .verdict{color:var(--ok)}
+.note{border-left:4px solid var(--mine);background:var(--mine-bg);padding:10px 14px;border-radius:0 8px 8px 0;margin:14px 0;font-size:14.5px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <p class="eyebrow">公式サンプル Q7 ・ マルチエージェント調査 ・ ドメイン1</p>
+  <h1>音楽・文章・映画は、どこで消えたのか</h1>
+  <p class="lede">「AI がクリエイティブ産業に与える影響」を調べたのに、レポートが視覚芸術だけになった。仕事の流れを左から右へ追うと、消えた場所が 1 か所だけ見つかります。正解は B。</p>
+</header>
+
+<h2><span class="n">1</span>全体の流れを 1 枚で見る</h2>
+<p>灰色の点線の箱が、<b>誰にも頼まれなかった分野</b>です。コーディネーターの時点で、もう流れから外れています。</p>
+
+<div class="fig">
+<svg viewBox="0 0 900 560" role="img" aria-label="テーマがコーディネーターで3つの視覚芸術の担当テーマに分けられ、音楽・文章・映画はどこにも割り振られないまま、レポートが視覚芸術だけになる流れ">
+  <defs>
+    <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" style="fill:var(--muted)"/>
+    </marker>
+  </defs>
+
+  <!-- 列の見出し -->
+  <text x="85"  y="24" text-anchor="middle" font-size="12" class="muted">テーマ</text>
+  <text x="255" y="24" text-anchor="middle" font-size="12" class="muted">① 分ける</text>
+  <text x="440" y="24" text-anchor="middle" font-size="12" class="muted">担当テーマ（ログ）</text>
+  <text x="635" y="24" text-anchor="middle" font-size="12" class="muted">② 調べる</text>
+  <text x="810" y="24" text-anchor="middle" font-size="12" class="muted">③ 書く</text>
+
+  <!-- テーマ -->
+  <rect x="15" y="185" width="140" height="90" rx="10" style="fill:var(--card);stroke:var(--fg);stroke-width:1.5"/>
+  <text x="85" y="215" text-anchor="middle" font-size="13" font-weight="700">テーマ</text>
+  <text x="85" y="238" text-anchor="middle" font-size="11.5">AI がクリエイティブ</text>
+  <text x="85" y="256" text-anchor="middle" font-size="11.5">産業に与える影響</text>
+
+  <line x1="155" y1="230" x2="183" y2="230" style="stroke:var(--muted);stroke-width:1.5" marker-end="url(#ar)"/>
+
+  <!-- コーディネーター（根本原因） -->
+  <text x="255" y="150" text-anchor="middle" font-size="12.5" font-weight="700" class="warn">ここで決まる</text>
+  <text x="255" y="168" text-anchor="middle" font-size="12.5" font-weight="700" class="warn">＝根本原因</text>
+  <rect x="185" y="180" width="140" height="100" rx="10" style="fill:var(--warn-bg);stroke:var(--warn);stroke-width:2.5"/>
+  <text x="255" y="212" text-anchor="middle" font-size="13.5" font-weight="700">コーディネーター</text>
+  <text x="255" y="236" text-anchor="middle" font-size="11.5">司令塔：分ける・頼む</text>
+  <text x="255" y="254" text-anchor="middle" font-size="11.5">・結果を集めて渡す</text>
+
+  <!-- 頼まれた担当テーマ（視覚芸術だけ） -->
+  <g>
+    <rect x="365" y="45"  width="150" height="40" rx="8" style="fill:var(--mine-bg);stroke:var(--mine);stroke-width:1.5"/>
+    <text x="440" y="70"  text-anchor="middle" font-size="12">デジタルアート × AI</text>
+    <rect x="365" y="95"  width="150" height="40" rx="8" style="fill:var(--mine-bg);stroke:var(--mine);stroke-width:1.5"/>
+    <text x="440" y="120" text-anchor="middle" font-size="10.5">グラフィックデザイン × AI</text>
+    <rect x="365" y="145" width="150" height="40" rx="8" style="fill:var(--mine-bg);stroke:var(--mine);stroke-width:1.5"/>
+    <text x="440" y="170" text-anchor="middle" font-size="12">写真 × AI</text>
+    <text x="440" y="205" text-anchor="middle" font-size="11" class="muted">↑ 3つとも視覚芸術</text>
+  </g>
+  <path d="M325,205 C345,205 345,65 363,65"  style="fill:none;stroke:var(--muted);stroke-width:1.5" marker-end="url(#ar)"/>
+  <path d="M325,215 C348,215 348,115 363,115" style="fill:none;stroke:var(--muted);stroke-width:1.5" marker-end="url(#ar)"/>
+  <path d="M325,225 C350,225 350,165 363,165" style="fill:none;stroke:var(--muted);stroke-width:1.5" marker-end="url(#ar)"/>
+
+  <!-- 頼まれなかった分野 -->
+  <g>
+    <rect x="365" y="270" width="150" height="40" rx="8" style="fill:none;stroke:var(--ghost);stroke-width:1.5;stroke-dasharray:5 4"/>
+    <text x="440" y="295" text-anchor="middle" font-size="12" class="ghost">音楽 × AI</text>
+    <rect x="365" y="320" width="150" height="40" rx="8" style="fill:none;stroke:var(--ghost);stroke-width:1.5;stroke-dasharray:5 4"/>
+    <text x="440" y="345" text-anchor="middle" font-size="12" class="ghost">文章 × AI</text>
+    <rect x="365" y="370" width="150" height="40" rx="8" style="fill:none;stroke:var(--ghost);stroke-width:1.5;stroke-dasharray:5 4"/>
+    <text x="440" y="395" text-anchor="middle" font-size="12" class="ghost">映画制作 × AI</text>
+    <text x="440" y="432" text-anchor="middle" font-size="11.5" font-weight="700" class="warn">誰にも頼まれていない</text>
+  </g>
+  <path d="M325,245 C345,245 345,340 358,340" style="fill:none;stroke:var(--ghost);stroke-width:1.5;stroke-dasharray:5 4"/>
+  <text x="352" y="300" text-anchor="middle" font-size="18" font-weight="700" class="warn">✗</text>
+
+  <!-- 検索役・分析役 -->
+  <rect x="560" y="55" width="150" height="120" rx="10" style="fill:var(--card);stroke:var(--fg);stroke-width:1.5"/>
+  <text x="635" y="85"  text-anchor="middle" font-size="13" font-weight="700">Web 検索役</text>
+  <text x="635" y="105" text-anchor="middle" font-size="13" font-weight="700">文書分析役</text>
+  <text x="635" y="132" text-anchor="middle" font-size="11" class="ok">✓ 渡された 3 つを</text>
+  <text x="635" y="150" text-anchor="middle" font-size="11" class="ok">正しく調べた</text>
+  <line x1="515" y1="115" x2="558" y2="115" style="stroke:var(--muted);stroke-width:1.5" marker-end="url(#ar)"/>
+  <rect x="560" y="270" width="150" height="140" rx="10" style="fill:none;stroke:var(--ghost);stroke-width:1.5;stroke-dasharray:5 4"/>
+  <text x="635" y="330" text-anchor="middle" font-size="11.5" class="ghost">頼まれていないので</text>
+  <text x="635" y="350" text-anchor="middle" font-size="11.5" class="ghost">調べない</text>
+
+  <!-- 執筆役とレポート -->
+  <rect x="740" y="55" width="140" height="60" rx="10" style="fill:var(--card);stroke:var(--fg);stroke-width:1.5"/>
+  <text x="810" y="80"  text-anchor="middle" font-size="13" font-weight="700">執筆役（synthesis）</text>
+  <text x="810" y="100" text-anchor="middle" font-size="11" class="ok">✓ 筋の通った文章</text>
+  <line x1="710" y1="85" x2="738" y2="85" style="stroke:var(--muted);stroke-width:1.5" marker-end="url(#ar)"/>
+  <text x="635" y="195" text-anchor="middle" font-size="10.5" class="muted">結果はコーディネーター経由で</text>
+  <text x="635" y="210" text-anchor="middle" font-size="10.5" class="muted">執筆役へ届く</text>
+  <line x1="810" y1="115" x2="810" y2="168" style="stroke:var(--muted);stroke-width:1.5" marker-end="url(#ar)"/>
+  <rect x="740" y="170" width="140" height="110" rx="10" style="fill:var(--card);stroke:var(--fg);stroke-width:1.5"/>
+  <text x="810" y="195" text-anchor="middle" font-size="13" font-weight="700">最終レポート</text>
+  <text x="810" y="220" text-anchor="middle" font-size="11.5">視覚芸術：あり</text>
+  <text x="810" y="242" text-anchor="middle" font-size="11.5" class="warn">音楽・文章・映画：</text>
+  <text x="810" y="260" text-anchor="middle" font-size="11.5" class="warn">まるごと無い</text>
+
+  <!-- 選択肢が手を入れる場所 -->
+  <line x1="15" y1="465" x2="885" y2="465" style="stroke:var(--line);stroke-width:1"/>
+  <text x="15" y="490" font-size="12" font-weight="700" class="muted">選択肢が直そうとしている場所</text>
+
+  <circle cx="255" cy="520" r="17" style="fill:var(--ok-bg);stroke:var(--ok);stroke-width:2"/>
+  <text x="255" y="526" text-anchor="middle" font-size="15" font-weight="700" class="ok">B</text>
+  <text x="280" y="515" font-size="11.5" class="ok" font-weight="700">✓ 分け方を広げる</text>
+  <text x="280" y="532" font-size="11" class="muted">消えた場所を直す</text>
+  <line x1="255" y1="503" x2="255" y2="282" style="stroke:var(--ok);stroke-width:1;stroke-dasharray:3 3"/>
+
+  <circle cx="600" cy="520" r="17" style="fill:var(--warn-bg);stroke:var(--warn);stroke-width:2"/>
+  <text x="600" y="526" text-anchor="middle" font-size="15" font-weight="700" class="warn">C</text>
+  <circle cx="645" cy="520" r="17" style="fill:var(--warn-bg);stroke:var(--warn);stroke-width:2"/>
+  <text x="645" y="526" text-anchor="middle" font-size="15" font-weight="700" class="warn">D</text>
+  <text x="622" y="553" text-anchor="middle" font-size="11" class="muted">✗ 担当の中では正しく動いている</text>
+  <line x1="622" y1="503" x2="622" y2="412" style="stroke:var(--warn);stroke-width:1;stroke-dasharray:3 3"/>
+
+  <circle cx="810" cy="520" r="17" style="fill:var(--warn-bg);stroke:var(--warn);stroke-width:2"/>
+  <text x="810" y="526" text-anchor="middle" font-size="15" font-weight="700" class="warn">A</text>
+  <text x="810" y="553" text-anchor="middle" font-size="11" class="muted">✗ 材料が無いので書けない</text>
+  <line x1="810" y1="503" x2="810" y2="282" style="stroke:var(--warn);stroke-width:1;stroke-dasharray:3 3"/>
+</svg>
+</div>
+
+<h2><span class="n">2</span>流れは一方通行。何を調べるかは ① で決まる</h2>
+<div class="steps">
+  <div class="step key"><b>① コーディネーター</b>テーマを分けて「何を調べるか」を決め、割り振る。<br>ここで 3 つとも視覚芸術にした。</div>
+  <div class="step"><b>② 検索役・分析役</b>渡された担当テーマ<b style="display:inline;color:inherit">だけ</b>を調べて、結果をコーディネーターに返す。言われていないことは調べない。</div>
+  <div class="step"><b>③ 執筆役（synthesis）</b>コーディネーターから渡された材料だけで、レポートを書く。</div>
+</div>
+<p>問題文に「サブエージェントはどれも正常に完了」とあります。② と ③ は、頼まれた仕事をちゃんとこなしています。おかしいのは、いちばん上流の ① の分け方です。</p>
+
+<h2><span class="n">3</span>選択肢を図の場所に当てはめる</h2>
+<div class="opts">
+  <div class="opt right">
+    <h3>B. コーディネーターの分け方が狭すぎる<span class="where">場所：① 分ける</span></h3>
+    <p><span class="verdict">正解。</span>ログの 3 つの担当テーマが、全部視覚芸術。音楽・文章・映画はここで流れから外れた。分け方を広げれば、②③ は今のままで全分野を扱える。</p>
+  </div>
+  <div class="opt">
+    <h3>A. 執筆役に、抜けを見つける指示がない<span class="where">場所：③ 書く</span></h3>
+    <p><span class="verdict">✗ 症状に気づく場所で、原因の場所ではない。</span>執筆役の手元には視覚芸術の材料しかない。指示を足しても「音楽が足りません」と言えるだけで、音楽の中身は書けない。</p>
+  </div>
+  <div class="opt">
+    <h3>C. Web 検索役の検索ワードが足りない<span class="where">場所：② 調べる</span></h3>
+    <p><span class="verdict">✗</span> 担当が「写真 × AI」なら、検索ワードを広げても写真のことしか調べない。担当テーマを決めるのは検索役ではない。</p>
+  </div>
+  <div class="opt">
+    <h3>D. 文書分析役の基準が厳しすぎて資料を除外した<span class="where">場所：② 調べる</span></h3>
+    <p><span class="verdict">✗</span> 「除外した」という証拠がログに無い。そもそも音楽の資料は、分析役のところまで届いていない。</p>
+  </div>
+</div>
+
+<div class="note"><b>試験のコツ：</b>流れを上流から順に見て、<b>最初におかしくなっている場所</b>が根本原因。下流の役（執筆役など）で「気づく」「補う」選択肢は、症状への対処になりやすい。</div>
+</div>
+</body>
+</html>
